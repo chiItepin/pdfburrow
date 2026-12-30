@@ -8,18 +8,18 @@ const storageMessage = "Your theme could not be saved. It will apply only to thi
 
 const readTheme = (): { theme: Theme; error: string } => {
   if (typeof window === "undefined") {
-    return { theme: "dark", error: "" };
+    return { theme: "light", error: "" };
   }
   try {
     const value = localStorage.getItem(storageKey);
     if (value === null || value === "light" || value === "dark") {
-      return { theme: value ?? "dark", error: "" };
+      return { theme: value ?? "light", error: "" };
     }
     console.warn("PDFBurrow found an invalid saved theme preference.");
-    return { theme: "dark", error: "The saved theme was not recognized. Using dark mode." };
+    return { theme: "light", error: "The saved theme was not recognized. Using light mode." };
   } catch (error) {
     console.warn("PDFBurrow could not read the theme preference.", error);
-    return { theme: "dark", error: storageMessage };
+    return { theme: "light", error: storageMessage };
   }
 };
 
@@ -31,17 +31,9 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-export const ThemeProvider = ({
-  children,
-  paper = false,
-}: {
-  children: ReactNode;
-  paper?: boolean;
-}) => {
+export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const hydrated = useHydrated();
-  const [saved, setPreference] = useState(readTheme);
-  const [ink, setInk] = useState<Theme>("light");
-  const preference = paper ? { theme: ink, error: "" } : saved;
+  const [preference, setPreference] = useState(readTheme);
   useLayoutEffect(() => {
     if (!hydrated) {
       return;
@@ -50,7 +42,7 @@ export const ThemeProvider = ({
     document.documentElement.style.colorScheme = preference.theme;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", preference.theme === "dark" ? "#191d20" : "#ffffff");
+      ?.setAttribute("content", preference.theme === "dark" ? "#1b1c1a" : "#f3f2ed");
   }, [hydrated, preference.theme]);
   useEffect(() => {
     const sync = (event: StorageEvent) => {
@@ -62,10 +54,6 @@ export const ThemeProvider = ({
     return () => window.removeEventListener("storage", sync);
   }, []);
   const setTheme = (theme: Theme) => {
-    if (paper) {
-      setInk(theme);
-      return;
-    }
     let error = "";
     try {
       localStorage.setItem(storageKey, theme);
@@ -78,7 +66,7 @@ export const ThemeProvider = ({
   return (
     <ThemeContext.Provider
       value={{
-        theme: hydrated ? preference.theme : "dark",
+        theme: hydrated ? preference.theme : "light",
         error: hydrated ? preference.error : "",
         setTheme,
       }}

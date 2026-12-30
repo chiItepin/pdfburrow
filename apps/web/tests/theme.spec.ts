@@ -28,18 +28,18 @@ for (const preference of [null, "light", "dark", "invalid"]) {
     await page.route("**/assets/main.js", (route) => route.abort());
     await page.goto("./");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
-    if (preference === "light") {
+    if (preference !== "dark") {
       await expect(page.locator("html")).not.toHaveClass(/dark/);
     } else {
       await expect(page.locator("html")).toHaveClass(/dark/);
     }
     await expect(page.locator("html")).toHaveCSS(
       "color-scheme",
-      preference === "light" ? "light" : "dark",
+      preference === "dark" ? "dark" : "light",
     );
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
       "content",
-      preference === "light" ? "#ffffff" : "#191d20",
+      preference === "dark" ? "#1b1c1a" : "#f3f2ed",
     );
   });
 }
@@ -55,17 +55,17 @@ test("theme color follows toggles, reloads, and cross-tab preference changes", a
   const toggle = page.getByRole("switch", { name: "Dark mode", exact: true });
   await toggle.click();
   for (const tab of [page, other]) {
-    await expect(tab.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#ffffff");
-    await expect(tab.locator("html")).toHaveCSS("color-scheme", "light");
+    await expect(tab.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#1b1c1a");
+    await expect(tab.locator("html")).toHaveCSS("color-scheme", "dark");
   }
   await page.reload();
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#ffffff");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#1b1c1a");
   await other.evaluate(() => localStorage.clear());
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#191d20");
-  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f3f2ed");
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
 });
 
-test("unreadable theme storage keeps the dark default and reports the failure", async ({
+test("unreadable theme storage keeps the paper default and reports the failure", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -74,8 +74,8 @@ test("unreadable theme storage keeps the dark default and reports the failure", 
     };
   });
   await page.goto("./");
-  await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#191d20");
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#f3f2ed");
   await openToolSidebar(page);
   await expect(page.getByRole("alert")).toContainText("Your theme could not be saved");
 });

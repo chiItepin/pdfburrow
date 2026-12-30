@@ -32,50 +32,44 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
 }
 
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #20282d;
-  --card: #ffffff;
+  --background: #f3f2ed;
+  --foreground: #191a18;
+  --card: var(--background);
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: #205b49;
-  --primary-foreground: #ffffff;
-  --secondary: #edf3f0;
-  --secondary-foreground: #193e31;
-  --muted: #f1f3f4;
-  --muted-foreground: #626d75;
-  --accent: #f1f3f4;
+  --primary: var(--foreground);
+  --primary-foreground: var(--background);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --muted: #e4e3dd;
+  --muted-foreground: #5f5f5c;
+  --accent: var(--muted);
   --accent-foreground: var(--foreground);
   --destructive: #b42318;
-  --border: #e2e6e8;
-  --input: #7b858d;
-  --ring: #205b49;
-  --radius: 0.5rem;
-  --sidebar: #fcfcfc;
+  --border: #adada9;
+  --input: #777773;
+  --ring: var(--primary);
+  --radius: 0.35rem;
+  --sidebar: #ecebe5;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #191d20;
-  --foreground: #edf0f2;
-  --card: #202529;
-  --primary: #93d4b7;
-  --primary-foreground: #122c22;
-  --secondary: #243a31;
-  --secondary-foreground: #d9f0e4;
-  --muted: #272d32;
-  --muted-foreground: #a6b0b8;
-  --accent: #2b3237;
+  --background: #1b1c1a;
+  --foreground: #eeede7;
+  --muted: #30312e;
+  --muted-foreground: #abaaa5;
   --destructive: #ff9d94;
-  --border: #353d43;
-  --input: #7e8a93;
-  --ring: #93d4b7;
-  --sidebar: #1c2125;
+  --border: #5f5f5c;
+  --input: #898984;
+  --sidebar: #21221f;
 }
 
 @layer base {
@@ -85,6 +79,12 @@
 
   body {
     @apply m-0 bg-muted font-sans text-foreground antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-serif;
   }
 
   a:focus-visible {
@@ -98,6 +98,14 @@
 }
 
 @layer components {
+  [data-workspace-content] h2 {
+    @apply text-[1.55rem] font-normal tracking-tight;
+  }
+
+  [data-workspace-content] [data-slot="button"] {
+    @apply font-serif;
+  }
+
   .tool-actions {
     @apply mt-8 border-t pt-6;
   }

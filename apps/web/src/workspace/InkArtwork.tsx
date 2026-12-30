@@ -2,9 +2,19 @@ import type { tools } from "./tools";
 
 const paper = "var(--background)";
 
+export const Wordmark = ({ compact = false }: { compact?: boolean }) => (
+  <span className="inline-flex items-center gap-2 font-serif text-[1.05rem] leading-none font-semibold tracking-[-0.04em] md:text-[1.18rem]">
+    <svg className="size-[1.55rem]" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+      <path d="M3 6 14 9v20L3 26zM17 9l12-6v20l-12 6z" />
+      <path d="M6 2l10 3 7-3-8 5z" opacity=".65" />
+    </svg>
+    <span className={compact ? "max-[380px]:hidden" : undefined}>PDFBurrow</span>
+  </span>
+);
+
 export const PaperTray = () => (
   <svg
-    className="paper-tray"
+    className="w-26 shrink-0 @xl:w-35"
     viewBox="0 0 164 104"
     fill={paper}
     stroke="currentColor"
@@ -109,9 +119,10 @@ const captions = {
   images: "Turn JPEGs and PNGs into a PDF",
 };
 
-export const renderInkTool = (route: Route, label: string) => (
+export const ToolArtwork = ({ route, label }: { route: Route; label: string }) => (
   <>
     <svg
+      className="size-[2.2rem]"
       viewBox="0 0 40 40"
       fill={paper}
       stroke="currentColor"
@@ -124,7 +135,9 @@ export const renderInkTool = (route: Route, label: string) => (
     </svg>
     <span>
       {label}
-      <small>{captions[route]}</small>
+      <small className="mt-1 block font-sans text-[0.8rem] leading-snug text-muted-foreground">
+        {captions[route]}
+      </small>
     </span>
   </>
 );

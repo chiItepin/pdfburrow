@@ -225,10 +225,10 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
 
 - The responsive shadcn sidebar contains Home and the seven document tools; on
   phones it opens as a keyboard-accessible drawer. The page header uses breadcrumbs,
-  with a compact ellipsis menu on narrow screens. Every navigation entry preserves
+  with the PDFBurrow wordmark opening the breadcrumb menu on narrow screens. Every navigation entry preserves
   the same discard confirmation and processing lock.
 - The sidebar's **Dark mode** switch selects light or dark appearance throughout
-  the workspace. Dark is the default; only this preference is saved in local
+  the workspace. The light e-ink theme is the default; only this preference is saved in local
   storage, never documents. If preference storage is unavailable, the switch still
   works for the visit and reports that the choice could not be saved.
   Saved appearance is applied before the workspace loads and keeps supported

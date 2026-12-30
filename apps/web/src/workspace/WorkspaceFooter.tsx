@@ -2,7 +2,7 @@ import { siteBasePath } from "./site";
 import { getPage, pagePath } from "./pageRegistry";
 
 export const WorkspaceFooter = () => (
-  <footer className="py-6 text-xs leading-relaxed text-muted-foreground">
+  <footer className="mt-8 border-t py-6 text-xs leading-relaxed text-muted-foreground [&>p]:max-w-[80ch]">
     <p className="mb-3 text-sm text-foreground">
       PDFBurrow processes your documents in this browser, without uploading them.
     </p>

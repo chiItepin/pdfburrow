@@ -118,6 +118,6 @@ test("unavailable theme storage is reported after hydration without mismatching 
   await page.goto("./");
   await openToolSidebar(page);
   await expect(page.getByRole("alert")).toContainText("Your theme could not be saved");
-  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
   expect(errors).toEqual([]);
 });

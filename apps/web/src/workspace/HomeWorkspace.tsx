@@ -1,5 +1,6 @@
 import { Button, Input } from "@repo/core-ui";
-import { FileUp } from "lucide-react";
+import { LockKeyhole } from "lucide-react";
+import { PaperTray, ToolArtwork } from "./InkArtwork";
 import { useRef } from "react";
 import type { ToolRoute } from "./routes";
 import { routePath } from "./routes";
@@ -7,7 +8,6 @@ import { siteBasePath } from "./site";
 import { tools } from "./tools";
 import type { useHomePdf } from "./useHomePdf";
 import { useHydrated } from "./useHydrated";
-import { useBrand } from "./brandPrototypeContext";
 
 export const HomeWorkspace = ({
   home,
@@ -18,25 +18,30 @@ export const HomeWorkspace = ({
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
-  const brand = useBrand();
   return (
-    <section className="py-8" aria-labelledby="home-heading">
-      {brand?.hero ?? (
-        <h2 id="home-heading" className="mb-5 text-xl font-semibold">
+    <section className="@container py-6 md:py-8" aria-labelledby="home-heading">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="home-heading" className="text-[clamp(1.9rem,3.8cqw,2.4rem)] leading-[1.16]">
           Start with a PDF
         </h2>
-      )}
+        <span className="flex items-center gap-1.5 text-[0.8rem] text-muted-foreground">
+          <LockKeyhole size={13} aria-hidden="true" />
+          Files stay on your device
+        </span>
+      </div>
       <div
-        data-home-drop=""
-        className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed bg-muted/30 p-6"
+        className="flex flex-wrap items-center gap-3.5 rounded-lg border border-dashed border-muted-foreground bg-muted/40 p-[1.15rem] @xl:gap-6 @xl:px-[4%] @xl:py-6"
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
           home.select(event.dataTransfer.files);
         }}
       >
-        {brand?.upload ?? <FileUp className="size-6 text-muted-foreground" aria-hidden="true" />}
-        <span role="status" className="min-w-32 flex-1 break-all">
+        <PaperTray />
+        <span
+          role="status"
+          className="min-w-0 flex-1 font-serif text-lg break-all @xl:text-[1.36rem]"
+        >
           {home.name || "Drop a PDF here"}
         </span>
         <Input
@@ -54,6 +59,7 @@ export const HomeWorkspace = ({
           }}
         />
         <Button
+          className="h-[2.9rem] w-full px-7 @xl:w-auto"
           disabled={!hydrated}
           onClick={() => (home.name ? home.clear() : input.current?.click())}
         >
@@ -65,14 +71,19 @@ export const HomeWorkspace = ({
           {home.error}
         </p>
       )}
-      <h3 className="mt-8 mb-3 font-medium">
+      <h3 className="mt-8 mb-4 text-xl">
         {home.name ? "Choose a tool for this PDF" : "Or start with a tool"}
       </h3>
-      <div data-home-tools="" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid @xl:grid-cols-2 @xl:gap-3.5 @4xl:grid-cols-3">
         {tools
           .filter(({ route }) => !home.name || route !== "images")
-          .map(({ route, label, icon: Icon }) => (
-            <Button key={route} asChild variant="outline" className="h-14 justify-start gap-3">
+          .map(({ route, label }) => (
+            <Button
+              key={route}
+              asChild
+              variant="outline"
+              className="h-auto min-h-[4.7rem] justify-start gap-4 rounded-none border-0 border-t border-border bg-transparent px-1 py-3 text-left text-lg leading-snug font-normal whitespace-normal after:ml-auto after:content-['→'] hover:border-foreground has-[>svg]:px-1 dark:bg-transparent @xl:min-h-[5.8rem] @xl:rounded-lg @xl:border @xl:p-[1.1rem] @xl:after:hidden @xl:has-[>svg]:px-[1.1rem]"
+            >
               <a
                 href={routePath(route, siteBasePath)}
                 aria-label={`Open ${label}`}
@@ -84,13 +95,7 @@ export const HomeWorkspace = ({
                   onNavigate(route);
                 }}
               >
-                {brand?.tool ? (
-                  brand.tool(route, label)
-                ) : (
-                  <>
-                    <Icon aria-hidden="true" /> {label}
-                  </>
-                )}
+                <ToolArtwork route={route} label={label} />
               </a>
             </Button>
           ))}

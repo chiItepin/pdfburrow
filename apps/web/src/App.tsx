@@ -57,7 +57,7 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
     });
   };
   return (
-    <SidebarProvider className="h-dvh min-h-0 overflow-hidden bg-background md:m-4 md:h-[calc(100dvh-2rem)] md:rounded-xl md:border md:border-y-0">
+    <SidebarProvider className="h-dvh min-h-0 overflow-hidden bg-background md:m-4 md:h-[calc(100dvh-2rem)] md:border md:border-y-0">
       <a
         href="#page-heading"
         className="sr-only z-50 rounded-md bg-background p-3 focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
