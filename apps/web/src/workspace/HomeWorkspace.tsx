@@ -35,7 +35,7 @@ export const HomeWorkspace = ({
           home.select(event.dataTransfer.files);
         }}
       >
-        <FileUp className="size-6 text-muted-foreground" aria-hidden="true" />
+        {brand?.upload ?? <FileUp className="size-6 text-muted-foreground" aria-hidden="true" />}
         <span role="status" className="min-w-32 flex-1 break-all">
           {home.name || "Drop a PDF here"}
         </span>
@@ -84,7 +84,13 @@ export const HomeWorkspace = ({
                   onNavigate(route);
                 }}
               >
-                <Icon aria-hidden="true" /> {label}
+                {brand?.tool ? (
+                  brand.tool(route, label)
+                ) : (
+                  <>
+                    <Icon aria-hidden="true" /> {label}
+                  </>
+                )}
               </a>
             </Button>
           ))}

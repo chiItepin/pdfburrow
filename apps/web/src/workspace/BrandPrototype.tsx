@@ -6,6 +6,7 @@ import { BrandContext } from "./brandPrototypeContext";
 import { PrototypeSwitcher } from "./PrototypeSwitcher";
 import { brandStyles } from "./brandPrototypeStyles";
 import { ThemeProvider } from "./ThemeProvider";
+import { PaperTray, renderInkTool } from "./InkPrototypeArt";
 
 export const Folio = () => (
   <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
@@ -63,7 +64,17 @@ export const BrandPrototype = ({ initial, children }: { initial: string; childre
   );
   return (
     <ThemeProvider paper={brand.key === "D"}>
-      <BrandContext.Provider value={hydrated ? { mark: brand.mark, hero } : null}>
+      <BrandContext.Provider
+        value={
+          hydrated
+            ? {
+                mark: brand.mark,
+                hero,
+                ...(brand.key === "D" ? { upload: <PaperTray />, tool: renderInkTool } : {}),
+              }
+            : null
+        }
+      >
         {children}
         {hydrated && (
           <>
