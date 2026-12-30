@@ -16,6 +16,7 @@ import type { ToolRoute } from "./routes";
 import { siteBasePath } from "./site";
 import { tools } from "./tools";
 import { useTheme } from "./ThemeProvider";
+import { useBrand } from "./brandPrototypeContext";
 
 export const ToolNavigation = ({
   route,
@@ -28,6 +29,7 @@ export const ToolNavigation = ({
 }) => {
   const { isMobile, setOpenMobile } = useSidebar();
   const { theme, setTheme, error } = useTheme();
+  const brand = useBrand();
   const pending = useRef<ToolRoute | null>(null);
   const entries = [{ route: "home", label: "Home", icon: House } as const, ...tools];
   return (
@@ -45,7 +47,9 @@ export const ToolNavigation = ({
     >
       <SidebarHeader className="h-16 justify-center border-b px-6">
         <div className="flex items-center gap-2.5 font-semibold tracking-tight">
-          <FileText className="size-5 text-primary" strokeWidth={1.75} aria-hidden="true" />
+          {brand?.mark ?? (
+            <FileText className="size-5 text-primary" strokeWidth={1.75} aria-hidden="true" />
+          )}
           PDFBurrow
         </div>
       </SidebarHeader>

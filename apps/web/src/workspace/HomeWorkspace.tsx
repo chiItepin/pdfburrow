@@ -7,6 +7,7 @@ import { siteBasePath } from "./site";
 import { tools } from "./tools";
 import type { useHomePdf } from "./useHomePdf";
 import { useHydrated } from "./useHydrated";
+import { useBrand } from "./brandPrototypeContext";
 
 export const HomeWorkspace = ({
   home,
@@ -17,12 +18,16 @@ export const HomeWorkspace = ({
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
+  const brand = useBrand();
   return (
     <section className="py-8" aria-labelledby="home-heading">
-      <h2 id="home-heading" className="mb-5 text-xl font-semibold">
-        Start with a PDF
-      </h2>
+      {brand?.hero ?? (
+        <h2 id="home-heading" className="mb-5 text-xl font-semibold">
+          Start with a PDF
+        </h2>
+      )}
       <div
+        data-home-drop=""
         className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed bg-muted/30 p-6"
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
@@ -63,7 +68,7 @@ export const HomeWorkspace = ({
       <h3 className="mt-8 mb-3 font-medium">
         {home.name ? "Choose a tool for this PDF" : "Or start with a tool"}
       </h3>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div data-home-tools="" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {tools
           .filter(({ route }) => !home.name || route !== "images")
           .map(({ route, label, icon: Icon }) => (

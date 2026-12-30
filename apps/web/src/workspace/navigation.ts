@@ -42,7 +42,8 @@ export const createNavigation = (callbacks: NavigationCallbacks) => {
   let restoring = false;
   let replay: Entry | null = null;
   const write = (entry: Entry, replace: boolean) => {
-    const url = routePath(entry.route, siteBasePath);
+    const brand = document.documentElement.dataset.brand;
+    const url = routePath(entry.route, siteBasePath) + (brand ? `?variant=${brand}` : "");
     if (replace) {
       history.replaceState(entry, "", url);
     } else {

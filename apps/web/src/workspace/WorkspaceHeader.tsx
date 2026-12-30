@@ -19,6 +19,7 @@ import { routePath, routeTitles } from "./routes";
 import type { ToolRoute } from "./routes";
 import { siteBasePath } from "./site";
 import { ToolSettingsTrigger } from "./ToolSettingsSidebar";
+import { useBrand } from "./brandPrototypeContext";
 
 export const WorkspaceHeader = ({
   route,
@@ -33,13 +34,15 @@ export const WorkspaceHeader = ({
 }) => {
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const pendingHome = useRef(false);
+  const brand = useBrand();
   return (
     <header className="sticky top-0 z-10 flex min-h-16 shrink-0 items-center gap-2 border-b bg-background px-4 sm:px-6 lg:px-10">
       <SidebarTrigger />
+      {brand && <span className="brand-wordmark md:hidden">{brand.mark}PDFBurrow</span>}
       <span aria-hidden="true" className="mr-1 h-5 border-r md:hidden" />
       <Breadcrumb className="min-w-0">
         <BreadcrumbList>
-          <BreadcrumbItem className="hidden sm:inline-flex">
+          <BreadcrumbItem className={brand ? "hidden md:inline-flex" : "hidden sm:inline-flex"}>
             <BreadcrumbLink
               href={routePath("home", siteBasePath)}
               aria-disabled={locked}
@@ -55,7 +58,7 @@ export const WorkspaceHeader = ({
               PDFBurrow
             </BreadcrumbLink>
           </BreadcrumbItem>
-          <BreadcrumbItem className="sm:hidden">
+          <BreadcrumbItem className={brand ? "hidden" : "sm:hidden"}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -89,7 +92,7 @@ export const WorkspaceHeader = ({
               </DropdownMenuContent>
             </DropdownMenu>
           </BreadcrumbItem>
-          <BreadcrumbSeparator />
+          <BreadcrumbSeparator className={brand ? "hidden md:block" : undefined} />
           <BreadcrumbItem>
             <BreadcrumbPage asChild>
               <h1
