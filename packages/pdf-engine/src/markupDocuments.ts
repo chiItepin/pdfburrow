@@ -36,9 +36,6 @@ export const flattenMarkup = async (
   fontBytes: Uint8Array,
   progress: (value: PdfProgress) => void,
 ): Promise<PdfOutput> => {
-  if (!request.acknowledged) {
-    throw new PdfError("invalid", "Acknowledge the flattened PDF limitations before generating.");
-  }
   progress({ phase: "validating", completed: 0, total: 1 });
   const { document } = await loadValidatedPdf(request.input, request.limits ?? {}, "reject");
   inspectMarkupAnnotations(document);

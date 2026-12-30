@@ -43,7 +43,6 @@ test("a filled form can download a grouped page set directly with both current v
   await expect(
     page.getByRole("button", { name: "Download PDF: Pages 1 + 2", exact: true }),
   ).toBeDisabled();
-  await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download PDF: Pages 1 + 2", exact: true }).click();
   const download = await downloadPromise;
@@ -94,7 +93,6 @@ for (const tool of ["merge", "split", "remove"] as const) {
     const previewPixels = await preview.evaluate(async (image: HTMLImageElement) =>
       Array.from(new Uint8Array(await (await fetch(image.src)).arrayBuffer())),
     );
-    await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
     await generate.click();
     const downloadPromise = page.waitForEvent("download");
     await page.getByRole("button", { name: "Download PDF", exact: true }).click();

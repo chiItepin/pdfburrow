@@ -10,10 +10,6 @@ export const WorkspaceFooter = () => (
       Files stay in this tab's memory. Refreshing or closing the tab loses your work; original files
       and downloaded copies are unchanged. Browser leave warnings are best effort.
     </p>
-    <p className="mt-2">
-      Experimental build: provisional workload limits are enforced, but are not device-tested safety
-      guarantees. Complex files may still exhaust browser memory. Offline use is not promised.
-    </p>
     <div className="mt-3 flex flex-wrap gap-x-5 text-sm underline underline-offset-4 [&>a]:py-2 hover:[&>a]:text-foreground">
       <a href="https://github.com/chiItepin/pdfburrow" target="_blank" rel="noreferrer">
         Source code

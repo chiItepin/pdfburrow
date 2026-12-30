@@ -58,7 +58,6 @@ test("Home CTA leads to a complete no-hold signing, note, ink, highlight and fla
   await page
     .getByRole("region", { name: "PDF markup editor", exact: true })
     .screenshot({ path: test.info().outputPath("markup.png") });
-  await page.getByRole("checkbox").check();
   await menuCommand(page, "File", "Generate PDF");
   await expect(page.getByRole("button", { name: "Download PDF", exact: true })).toBeEnabled();
   const downloadPromise = page.waitForEvent("download");
@@ -504,7 +503,6 @@ test("move, resize, note overflow, undownloaded-output guards and new-edit redo 
   await expect(page.getByRole("alert")).toContainText("overflow the visible page");
   await expect(page.getByRole("button", { name: "Save note", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Cancel note", exact: true }).click();
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Generate PDF", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Your marked PDF is ready", exact: true }),
@@ -556,7 +554,6 @@ test("generation cancellation terminates its worker and restores editing without
   await open(page);
   await selectTool(page, "Highlight");
   await menuCommand(page, "Tools", "Add centered highlight");
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Generate PDF", exact: true }).click();
   await expect(page.getByRole("button", { name: "Cancel generation", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Cancel generation", exact: true }).click();
@@ -738,7 +735,6 @@ test("note preview and downloaded PDF use matching unkerned glyph spacing", asyn
     }
     return element.getComputedTextLength();
   });
-  await page.getByRole("checkbox").check();
   await menuCommand(page, "File", "Generate PDF");
   await expect(page.getByRole("button", { name: "Download PDF", exact: true })).toBeEnabled();
   const pending = page.waitForEvent("download");

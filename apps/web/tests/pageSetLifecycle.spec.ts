@@ -17,7 +17,6 @@ test("cancellation and worker failures preserve sets, selection and explicit ret
   await page.getByRole("checkbox", { name: "Page 4", exact: true }).check();
   await page.getByRole("button", { name: "Group into one PDF" }).click();
   await page.getByRole("checkbox", { name: "Page 1", exact: true }).check();
-  await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
   await page.route("**/split.worker.js", (route) =>
     route.fulfill({
       contentType: "text/javascript",
@@ -67,7 +66,6 @@ test("download errors retain the latest set for retry and require confirmation b
   await page.goto("./split/");
   await addSplitSource(page, 3);
   await setToolOption(page, "Page sets");
-  await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
   await page.evaluate(() => {
     window.pageSetFailDownload = true;
   });
@@ -109,7 +107,6 @@ test("unrequested output discard continues the chosen set, and source changes re
   await page.goto("./split/");
   await addSplitSource(page, 3);
   await setToolOption(page, "Page sets");
-  await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
   await page.evaluate(() => {
     window.pageSetFailDownload = true;
   });
@@ -147,7 +144,7 @@ test("unrequested output discard continues the chosen set, and source changes re
   ).toHaveCount(2);
   await expect(
     page.getByRole("button", { name: "Download PDF: Page 1", exact: true }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await navigateToTool(page, "Merge PDFs");
   await page.getByRole("button", { name: "Discard", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Merge PDFs", exact: true })).toBeVisible();
@@ -162,7 +159,6 @@ test("grouping and separation toasts confirm applied changes, not pending or can
   await page.goto("./split/");
   await addSplitSource(page, 3);
   await setToolOption(page, "Page sets");
-  await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
   await page.evaluate(() => {
     window.pageSetFailDownload = true;
   });
@@ -212,7 +208,6 @@ test("reorder and reset effects wait for discard confirmation and preserve cance
   await page.goto("./split/");
   await addSplitSource(page, 9);
   await setToolOption(page, "Page sets");
-  await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
   await page.evaluate(() => {
     window.pageSetFailDownload = true;
   });

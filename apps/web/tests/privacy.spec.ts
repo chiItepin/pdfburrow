@@ -78,7 +78,6 @@ test("document success, failures, cancellation and reset request only static ass
       body: "self.onmessage = () => { while (true) {} };",
     }),
   );
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   await page.getByRole("button", { name: "Cancel merge", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("Merge cancelled");

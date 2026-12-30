@@ -20,7 +20,6 @@ export const MarkupToolbar = ({
   canUndo,
   canRedo,
   hasSelection,
-  canGenerate,
   canDownload,
   canNote,
   onTool,
@@ -50,7 +49,6 @@ export const MarkupToolbar = ({
   canUndo: boolean;
   canRedo: boolean;
   hasSelection: boolean;
-  canGenerate: boolean;
   canDownload: boolean;
   canNote: boolean;
   onTool: (tool: MarkupTool) => void;
@@ -90,7 +88,7 @@ export const MarkupToolbar = ({
         <MenubarMenu>
           <MenubarTrigger ref={fileTrigger}>File</MenubarTrigger>
           <MenubarContent onCloseAutoFocus={closeFileMenu}>
-            <MenubarItem disabled={!canGenerate || busy} onSelect={onGenerate}>
+            <MenubarItem disabled={disabled || busy} onSelect={onGenerate}>
               Generate PDF
             </MenubarItem>
             <MenubarItem disabled={!canDownload || busy} onSelect={onDownload}>

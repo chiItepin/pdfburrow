@@ -26,8 +26,8 @@ npm run dev
 
 Open `http://127.0.0.1:5173/pdfburrow/` and choose **Merge PDFs**, or bookmark
 `http://127.0.0.1:5173/pdfburrow/merge/`. Select **Add PDFs** or drop files, wait
-for validation, arrange them with Move up/down or drag, acknowledge the
-preservation limitations, and select **Merge PDFs**. **Download PDF** appears
+for validation, arrange them with Move up/down or drag, and select
+**Merge PDFs**. **Download PDF** appears
 after generation; downloads never start automatically.
 
 Merge accepts PDF content only. The native picker's PDF filter is advisory and
@@ -159,7 +159,7 @@ structural/geometry checks and the existing provisional PDF resource limits stil
 One page preview is rendered at a time with a bounded 1600-pixel maximum dimension;
 this is not a calibrated memory guarantee.
 
-After acknowledging the limitations, choose **Generate PDF**, then explicitly **Download PDF**.
+Choose **Generate PDF**, then explicitly **Download PDF**.
 Generation adds marks to page content without rasterizing whole pages or overwriting the
 original. The output is named `<source>-marked.pdf`. Reopening it does not restore editable
 objects. Edits and history live only in this tab; refresh closes the draft.
@@ -233,7 +233,9 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
   works for the visit and reports that the choice could not be saved.
   Saved appearance is applied before the workspace loads and keeps supported
   browser chrome in sync with theme changes.
-- Choose a tool before adding files. Under the configured base, Home is `/`;
+- On Home, choose or drop one PDF and select a PDF tool from the grid or sidebar.
+  The tool checks the file locally. You can also open a tool first, including
+  Images to PDF for JPEG or PNG files. Under the configured base, Home is `/`;
   form filling is `forms/`; signing/markup is `sign/`; merge is `merge/`; split/extraction is `split/`;
   page removal is `remove/`;
   JPEG/PNG conversion is `images/`.
@@ -250,13 +252,13 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
 - Tool settings live in a dedicated right sidebar, toggled from the right end of
   the breadcrumb header. Wide screens dock the independently scrolling panel;
   narrower screens open it as a drawer. Closing it preserves settings. Generation,
-  cancellation, preservation acknowledgement, and downloads stay with the documents.
+  cancellation and downloads stay with the documents.
 - Inputs come before settings in reading/tab order. Dragging is optional; keyboard ordering,
   removal, focus restoration, and status announcements remain available.
 - `apps/web/src/workspace` owns the file registry, required PDF/image validation queue,
   windowed inputs, preview cache, document job lifecycle, and output/download
-  ownership. All six document-editing tools share one draft/job owner and download lifecycle;
-  PDF tools additionally share preservation acknowledgement. Each feature supplies its operation and settings.
+  ownership. All six document-editing tools share one draft/job owner and download lifecycle.
+  Each feature supplies its operation and settings.
   `core-ui` owns the reusable file dropzone and dialog.
 - Shared downloads retain only metadata in React state and keep Blob references
   in the output store. A single output downloads directly as PDF. Multiple outputs
@@ -337,21 +339,20 @@ not a measured virtualization crossover.
   but the resulting document must pass the original strict structural checks.
   Required page content and resource references are not repaired or ignored.
   Flat PDFs with missing references remain rejected.
-- Every PDF input set requires acknowledgement: this is page-focused rewriting,
+- This is page-focused rewriting,
   not lossless preservation. Annotations and visible marks may change or
   disappear; bookmarks, attachments, metadata, accessibility, and PDF/A guarantees
-  are not preserved. Editable-form behavior is disclosed on file cards and in the
-  acknowledgement; review downloaded PDFs. Original files
+  are not preserved. Editable-form behavior is disclosed on file cards;
+  review downloaded PDFs. Original files
   are unchanged. Detection is not exhaustive.
-- Adding/removing files clears acknowledgement; reordering does not. Optional
-  first-page thumbnails do not establish export support or replace validation.
+- Optional first-page thumbnails do not establish export support or replace validation.
   Form thumbnails use the same local preparation path as generation, in a
   cancellable worker. A preview queue reuses its prepared copy across visible
   pages and releases it with the queue; originals remain in the file registry.
 - File cards use shared shadcn Attachment components with uncropped page previews.
   Queued, rendering, paused, and failed previews have distinct feedback.
   **Retry preview** queues only that thumbnail without restarting an in-flight
-  preview or changing validation, input order, or acknowledgement. Validation
+  preview or changing validation or input order. Validation
   retry remains a separate action.
 - PDF.js image decoders for JBIG2/CCITT scans and JPEG 2000 are shipped locally
   with their license texts in `assets/pdfjs/`, in both development and production.
@@ -390,8 +391,7 @@ aggregate parsed-memory accounting, and scheduling calibration remain evidence g
 ## Split / Extract behavior
 
 Open `split/` under the configured base and add exactly one source PDF. Multi-file drops are rejected, not
-silently reduced to the first file. Required validation and preservation acknowledgement
-are the same as merge; unsupported inputs cannot be acknowledged into support.
+silently reduced to the first file. The same validation as merge applies.
 Remove the source or start over to choose another PDF.
 
 - **Selected pages:** toggle numbered pages, Select all, or Clear. Pages are unique
@@ -423,7 +423,7 @@ Remove the source or start over to choose another PDF.
   Pages in each PDF follow the arranged thumbnail order.
   Each PDF has its own **Download PDF** button: that click generates only that PDF
   locally and requests its download. There is no bulk-generation or ZIP step in
-  this operation. Validation and preservation acknowledgement still apply.
+  this operation. Validation still applies.
   Switching operations retains sets for the same source; changing sources clears
   them. Selected pages remains the default operation.
 
@@ -471,7 +471,7 @@ splitting, compression, repair, encrypted-PDF support, or remote fallback is add
 
 Open `remove/` under the configured base and add one PDF. This tool reuses the
 source picker, validation, optional page previews, selection planner, local split
-worker, preservation notice, and explicit download lifecycle.
+worker and explicit download lifecycle.
 
 Checked pages are marked **Will remove**; unchecked pages are marked **Will keep**.
 Selections persist across the eight-page preview windows. **Select all** and

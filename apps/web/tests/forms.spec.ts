@@ -16,8 +16,6 @@ const openForm = async (page: Page) => {
   });
   await expect(page.getByRole("group", { name: "Form page 1", exact: true })).toBeVisible();
 };
-const acknowledge = (page: Page) =>
-  page.getByRole("checkbox", { name: /I understand that field fonts/ }).check();
 const downloadBytes = async (page: Page, label: string) => {
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: label, exact: true }).click();
@@ -62,7 +60,6 @@ test("fills actual controls, preserves editable values and passes a flattened co
   await name.fill("Updated Applicant");
   await page.getByRole("button", { name: "Previous page", exact: true }).click();
   await expect(name).toHaveValue("Updated Applicant");
-  await acknowledge(page);
   await page.getByRole("button", { name: "Generate filled PDF", exact: true }).click();
   const filled = await downloadBytes(page, "Download filled PDF");
   expect(filled.name).toBe("private-application-filled.pdf");
@@ -95,7 +92,6 @@ test("fills actual controls, preserves editable values and passes a flattened co
     page.getByRole("button", { name: "PDF markup canvas, page 1", exact: true }),
   ).toBeVisible({ timeout: 15_000 });
   await addTestSignature(page);
-  await page.getByRole("checkbox").check();
   await runMarkupCommand(page, "File", "Generate PDF");
   const signed = await downloadBytes(page, "Download PDF");
   const signedPages = await inspectArtifact(signed.bytes);
@@ -138,7 +134,6 @@ test("unsupported forms fail up front; reset, generation cancellation and discar
   await page.route("**/forms.worker.js", (route) =>
     route.fulfill({ contentType: "text/javascript", body: "self.onmessage = () => {};" }),
   );
-  await acknowledge(page);
   await page.getByRole("button", { name: "Generate filled PDF", exact: true }).click();
   await page.getByRole("button", { name: "Cancel generation", exact: true }).click();
   await expect(
@@ -179,7 +174,6 @@ test("preview failures do not prevent editing and saving through the field list"
   await page
     .getByRole("textbox", { name: "Full name (required)", exact: true })
     .fill("Without preview");
-  await acknowledge(page);
   await page.getByRole("button", { name: "Generate filled PDF", exact: true }).click();
   const output = await downloadBytes(page, "Download filled PDF");
   expect((await PDFDocument.load(output.bytes)).getForm().getTextField("Full name").getText()).toBe(
@@ -251,7 +245,6 @@ test("repairs stale form metadata and edits alternate checkbox choices on the pa
   await expect(no).not.toBeChecked();
   await no.check();
   await name.fill("Edited value");
-  await acknowledge(page);
   await page.getByRole("button", { name: "Generate filled PDF", exact: true }).click();
   const filled = await downloadBytes(page, "Download filled PDF");
   const parsed = await PDFDocument.load(filled.bytes);

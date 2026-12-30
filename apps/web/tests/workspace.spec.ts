@@ -32,7 +32,6 @@ async function ready(page: Page, supplied?: Awaited<ReturnType<typeof pdf>>[]) {
 }
 
 async function merge(page: Page) {
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Your merged PDF is ready" })).toBeFocused();
 }
@@ -68,12 +67,10 @@ test("real merge downloads ordered pages and works locally without document requ
   }
   await expect(page.getByRole("button", { name: "Add PDFs" })).toBeFocused();
   await ready(page);
-  await page.getByRole("checkbox").check();
   const up = page.getByRole("button", { name: "Move second.pdf up" });
   await up.focus();
   await page.keyboard.press("Enter");
   await expect(up).toBeFocused();
-  await expect(page.getByRole("checkbox")).toBeChecked();
   await expect(
     page.locator("[data-workspace-content]").getByRole("listitem").first(),
   ).toContainText("second.pdf");
@@ -119,14 +116,10 @@ test("real merge downloads ordered pages and works locally without document requ
   ).toEqual(originalPreview);
 });
 
-test("unsupported input blocks merging and removal resets acknowledgement and preserves valid files", async ({
-  page,
-}) => {
+test("unsupported input blocks merging and removal preserves valid files", async ({ page }) => {
   await page.goto("./#/merge");
   await ready(page, [await pdf("valid.pdf")]);
-  await page.getByRole("checkbox").check();
   await page.locator('input[type="file"]').setInputFiles([await pdf("form.pdf", 1, true)]);
-  await expect(page.getByRole("checkbox")).not.toBeChecked();
   await expect(page.getByText(/Interactive form fields use XFA/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Merge PDFs", exact: true })).toBeDisabled();
   await page.getByRole("button", { name: "Remove form.pdf" }).click();
@@ -159,7 +152,6 @@ test("cancellation stops synchronous worker execution and restores the unchanged
       body: "self.onmessage = () => { while (true) {} };",
     }),
   );
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   await expect(page.getByRole("button", { name: "Add PDFs" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Start over" })).toBeDisabled();
@@ -317,7 +309,6 @@ test("native dragging crosses input-list pages without cancelling the drag", asy
   await page.goto("./#/merge");
   await page.locator('input[type="file"]').setInputFiles(files);
   await expect(page.getByText("Output: one PDF, 9 pages, in the order above.")).toBeVisible();
-  await page.getByRole("checkbox").check();
   await page.evaluate(() => {
     for (const type of ["dragstart", "dragend", "drop"]) {
       document.addEventListener(type, (event) => {
@@ -350,7 +341,6 @@ test("native dragging crosses input-list pages without cancelling the drag", asy
       `input-8.pdf moved to position ${position} of 9.`,
     );
     await expect(page.locator("html")).toHaveAttribute("data-native-drag-event", "dragend");
-    await expect(page.getByRole("checkbox")).toBeChecked();
     expect(
       await page.locator("[data-workspace-content]").getByRole("listitem").count(),
     ).toBeLessThanOrEqual(8);
@@ -386,7 +376,6 @@ test("cross-page keyboard ordering and file-upload drops remain independent", as
       await Promise.all(Array.from({ length: 9 }, (_, index) => pdf(`input-${index + 1}.pdf`))),
     );
   await expect(page.getByText("Output: one PDF, 9 pages, in the order above.")).toBeVisible();
-  await page.getByRole("checkbox").check();
   const down = page.getByRole("button", { name: "Move input-8.pdf down" });
   await down.focus();
   await page.keyboard.press("Enter");
@@ -403,7 +392,6 @@ test("cross-page keyboard ordering and file-upload drops remain independent", as
   await expect(page.locator("[data-workspace-content]").getByRole("listitem").last()).toContainText(
     "8. input-8.pdf",
   );
-  await expect(page.getByRole("checkbox")).toBeChecked();
 
   const file = await pdf("uploaded.pdf");
   const transfer = await page.evaluateHandle((bytes) => {
@@ -415,13 +403,11 @@ test("cross-page keyboard ordering and file-upload drops remain independent", as
   await next.dispatchEvent("dragover", { dataTransfer: transfer });
   await next.dispatchEvent("drop", { dataTransfer: transfer });
   await expect(page.getByText("Files 1-8 of 9")).toBeVisible();
-  await expect(page.getByRole("checkbox")).toBeChecked();
   const picker = page.getByRole("region", { name: "Add PDF files" });
   await picker.dispatchEvent("dragover", { dataTransfer: transfer });
   await picker.dispatchEvent("drop", { dataTransfer: transfer });
   await transfer.dispose();
   await expect(page.getByText("Output: one PDF, 10 pages, in the order above.")).toBeVisible();
-  await expect(page.getByRole("checkbox")).not.toBeChecked();
   await next.click();
   await expect(page.locator("[data-workspace-content]").getByRole("listitem")).toHaveCount(2);
   await expect(

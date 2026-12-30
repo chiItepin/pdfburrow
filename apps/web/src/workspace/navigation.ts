@@ -2,8 +2,6 @@ import { readRoute, routePath } from "./routes";
 import type { ToolRoute } from "./routes";
 import { siteBasePath } from "./site";
 
-declare const process: { env: { NODE_ENV: string } };
-
 interface Entry {
   readonly owner: "pdfburrow";
   readonly index: number;
@@ -44,13 +42,7 @@ export const createNavigation = (callbacks: NavigationCallbacks) => {
   let restoring = false;
   let replay: Entry | null = null;
   const write = (entry: Entry, replace: boolean) => {
-    let url = routePath(entry.route, siteBasePath);
-    if (process.env.NODE_ENV === "development" && entry.route === "home" && replace) {
-      const variant = new URLSearchParams(location.search).get("variant");
-      if (variant) {
-        url += `?variant=${encodeURIComponent(variant)}`;
-      }
-    }
+    const url = routePath(entry.route, siteBasePath);
     if (replace) {
       history.replaceState(entry, "", url);
     } else {

@@ -52,7 +52,6 @@ export const exercisePrivateWorkflows = async (
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Merge PDFs");
   await page.locator('input[type="file"]').setInputFiles(inputs.pdf);
   await expect(page.getByRole("img", { name: `First page of ${inputs.pdf.name}` })).toBeVisible();
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Your merged PDF is ready" })).toBeVisible();
   const merged = await downloadSplit(page);

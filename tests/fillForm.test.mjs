@@ -50,7 +50,6 @@ const requestFor = async (input, changes = {}) => {
   const info = await inspectFillablePdf(input);
   return {
     input,
-    acknowledged: true,
     flatten: false,
     values: info.fields.map(({ name, value }) => ({
       name,
@@ -149,10 +148,6 @@ test("incomplete required fields can be saved; length, read-only, option and enc
   await assert.rejects(
     fillPdfForm({ ...request, values: [...request.values, request.values[0]] }, () => {}),
     /do not match/,
-  );
-  await assert.rejects(
-    fillPdfForm({ ...request, acknowledged: false }, () => {}),
-    /acknowledge/,
   );
   await assert.rejects(
     fillPdfForm({ ...request, limits: { outputBytes: 1 } }, () => {}),

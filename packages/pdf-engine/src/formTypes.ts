@@ -55,6 +55,5 @@ export interface FillFormRequest {
   readonly input: PdfInput;
   readonly values: readonly FormValue[];
   readonly flatten: boolean;
-  readonly acknowledged: boolean;
   readonly limits?: PdfLimits;
 }

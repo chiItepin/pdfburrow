@@ -28,7 +28,6 @@ for (const tool of ["split", "remove"] as const) {
           })});`,
         }),
       );
-      await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
       await page
         .getByRole("button", { name: removing ? "Remove pages" : "Generate PDFs", exact: true })
         .click();
@@ -171,7 +170,6 @@ test("cancellation, worker/resource failures and optional preview errors preserv
       body: "self.onmessage = () => { while (true) {} };",
     }),
   );
-  await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
   await page.getByRole("button", { name: "Generate PDFs" }).click();
   await expect(page.getByRole("button", { name: "Drag page 1", exact: true })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Move page 1 later", exact: true })).toBeDisabled();
@@ -309,7 +307,7 @@ test("repeated split and ZIP cycles release workers and URLs, with explicit reco
   }
 });
 
-test("unsupported sources stay visible and cannot be acknowledged away", async ({ page }) => {
+test("unsupported sources stay visible and block generation", async ({ page }) => {
   await page.goto("./#/split");
   for (const source of [
     await protectedPdf("encryptedEmpty.pdf"),
@@ -320,7 +318,6 @@ test("unsupported sources stay visible and cannot be acknowledged away", async (
     await expect(
       page.getByRole("button", { name: `Retry validation of ${source.name}` }),
     ).toBeVisible();
-    await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
     await expect(page.getByRole("button", { name: "Generate PDFs" })).toBeDisabled();
     await page.getByRole("button", { name: `Remove ${source.name}`, exact: true }).click();
     await expect(page.getByRole("button", { name: "Add PDF", exact: true })).toBeFocused();

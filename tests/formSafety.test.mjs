@@ -21,7 +21,7 @@ const expectRejected = async (configure, pattern) => {
   };
   await assert.rejects(inspectPdf(input), pattern);
   await assert.rejects(
-    mergeDocuments({ inputs: [input], acknowledged: true }, () => {}),
+    mergeDocuments({ inputs: [input] }, () => {}),
     pattern,
   );
   await assert.rejects(
@@ -29,7 +29,6 @@ const expectRejected = async (configure, pattern) => {
       {
         input,
         selection: { mode: "selected", pages: [1] },
-        acknowledged: true,
       },
       () => {},
     ),

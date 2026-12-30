@@ -8,7 +8,7 @@ const { PDFDocument, PDFHexString, PDFName, PDFNumber } = require("pdf-lib");
 
 const exportSelection = async (source, selection) => {
   const input = { id: "controls", name: "controls.pdf", blob: new Blob([await source.save()]) };
-  const [output] = await splitDocuments({ input, selection, acknowledged: true }, () => {});
+  const [output] = await splitDocuments({ input, selection }, () => {});
   return PDFDocument.load(await output.blob.arrayBuffer());
 };
 

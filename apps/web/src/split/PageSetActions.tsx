@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Button, Spinner, toast, useFocusAfterCommit } from "@repo/core-ui";
-import { PreservationNotice } from "../workspace/PreservationNotice";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 import type { usePageSetJob } from "./usePageSetJob";
 import type { usePageSets } from "./usePageSets";
@@ -44,12 +43,6 @@ export const PageSetActions = ({
         {pageSets.sets.length} PDF{pageSets.sets.length === 1 ? "" : "s"}. Each download creates
         only that PDF. Group selected pages above to download them together.
       </p>
-      <PreservationNotice
-        action="generate"
-        disabled={!editable}
-        acknowledged={draft.acknowledged}
-        onAcknowledge={draft.setAcknowledged}
-      />
       <ol aria-label="PDFs to download" className="mt-5 divide-y">
         {pageSets.sets.slice(first, first + 8).map((set) => {
           const label = pageSetLabel(set.pages);
@@ -98,7 +91,7 @@ export const PageSetActions = ({
                 )}
                 <Button
                   id={`download-set-${set.id}`}
-                  disabled={!draft.ready || !draft.acknowledged || !editable || !capable}
+                  disabled={!draft.ready || !editable || !capable}
                   aria-label={`Download PDF: ${label}`}
                   onClick={() => void setJob.download(set)}
                 >

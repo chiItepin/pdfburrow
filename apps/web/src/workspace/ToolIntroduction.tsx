@@ -5,21 +5,12 @@ import { routePath } from "./routes";
 import { siteBasePath } from "./site";
 import { tools } from "./tools";
 
-export const ToolIntroduction = ({
-  route,
-  onNavigate,
-}: {
-  route: Exclude<ToolRoute, "merge" | "split" | "remove" | "images" | "markup" | "seal" | "forms">;
-  onNavigate: (route: ToolRoute) => void;
-}) => (
+export const ToolIntroduction = ({ onNavigate }: { onNavigate: (route: ToolRoute) => void }) => (
   <section className="max-w-3xl py-10 sm:py-12" aria-label="Tool availability">
-    <h2 className="text-2xl font-semibold tracking-tight">
-      {route === "home" ? "Choose a PDF tool" : "Choose an available tool"}
-    </h2>
+    <h2 className="text-2xl font-semibold tracking-tight">Choose an available tool</h2>
     <p className="mt-3 max-w-prose leading-relaxed text-muted-foreground">
-      {route === "home"
-        ? "Fill PDF forms, sign and annotate a PDF, seal or verify its exact bytes, combine files, split and extract pages, remove unwanted pages, or turn JPEG and PNG images into PDFs. Free to use, with no signup."
-        : "This address does not identify a PDFBurrow tool. No documents or settings can be restored from a link."}
+      This address does not identify a PDFBurrow tool. No documents or settings can be restored from
+      a link.
     </p>
     <div className="mt-8 divide-y border-y">
       {tools.map(({ route: value, label, description, icon: Icon }) => (
@@ -53,8 +44,7 @@ export const ToolIntroduction = ({
       ))}
     </div>
     <p className="mt-6 max-w-prose text-sm leading-relaxed text-muted-foreground">
-      Choose a tool before adding files. Switching tools clears your current work only after you
-      confirm.
+      Switching tools clears your current work only after you confirm.
     </p>
   </section>
 );

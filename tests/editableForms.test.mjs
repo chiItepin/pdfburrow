@@ -18,7 +18,7 @@ test("splitting preserves editable field values and shared widgets on selected p
   }
   const input = { id: "form", name: "form.pdf", blob: new Blob([await document.save()]) };
   const [output] = await splitDocuments(
-    { input, selection: { mode: "selected", pages: [3, 1] }, acknowledged: true },
+    { input, selection: { mode: "selected", pages: [3, 1] } },
     () => {},
   );
   const saved = await PDFDocument.load(await output.blob.arrayBuffer());
@@ -117,7 +117,7 @@ test("every selection shape keeps fields editable without ghost pages, and omits
     [{ mode: "fixed", size: 2 }, [[1, 2], [3]]],
     [{ mode: "every" }, [[1], [2], [3]]],
   ]) {
-    const outputs = await splitDocuments({ input, selection, acknowledged: true }, () => {});
+    const outputs = await splitDocuments({ input, selection }, () => {});
     assert.equal(outputs.length, expected.length);
     for (const [index, output] of outputs.entries()) {
       const document = await PDFDocument.load(await output.blob.arrayBuffer());
@@ -148,10 +148,7 @@ test("every selection shape keeps fields editable without ghost pages, and omits
 test("same-named merged fields remain independent, including repeated inputs and hierarchy collisions", async () => {
   const first = await fixture("First value");
   const second = await fixture("Second value");
-  const output = await mergeDocuments(
-    { inputs: [first, second, first], acknowledged: true },
-    () => {},
-  );
+  const output = await mergeDocuments({ inputs: [first, second, first] }, () => {});
   const document = await PDFDocument.load(await output.blob.arrayBuffer());
   const form = document.getForm();
   assert.equal(form.getTextField("claim.name").getText(), "First value");
@@ -165,7 +162,7 @@ test("same-named merged fields remain independent, including repeated inputs and
   const flat = await PDFDocument.create();
   flat.getForm().createTextField("claim").addToPage(flat.addPage());
   const plain = { id: "flat", name: "flat.pdf", blob: new Blob([await flat.save()]) };
-  const combined = await mergeDocuments({ inputs: [plain, first], acknowledged: true }, () => {});
+  const combined = await mergeDocuments({ inputs: [plain, first] }, () => {});
   const combinedForm = (await PDFDocument.load(await combined.blob.arrayBuffer())).getForm();
   assert.ok(combinedForm.getTextField("claim"));
   assert.equal(combinedForm.getTextField("claim_2.name").getText(), "First value");
@@ -177,7 +174,7 @@ test("exporting only pages without widgets produces a plain PDF", async () => {
   document.getForm().createTextField("omitted").addToPage(document.addPage());
   const input = { id: "plain", name: "plain.pdf", blob: new Blob([await document.save()]) };
   const [output] = await splitDocuments(
-    { input, selection: { mode: "selected", pages: [1] }, acknowledged: true },
+    { input, selection: { mode: "selected", pages: [1] } },
     () => {},
   );
   const saved = await PDFDocument.load(await output.blob.arrayBuffer());

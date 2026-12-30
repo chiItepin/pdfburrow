@@ -96,12 +96,11 @@ test("merge and split reject oversized scaled pages and preserve accepted fracti
     oversized,
     await asInput(await makeDocument({ width: 20000, unit: 0.5 })),
   ]) {
-    const merge = () => mergeDocuments({ inputs: [source], acknowledged: true, limits }, () => {});
+    const merge = () => mergeDocuments({ inputs: [source], limits }, () => {});
     const split = () =>
       splitDocuments(
         {
           input: source,
-          acknowledged: true,
           selection: { mode: "selected", pages: [1] },
           limits,
         },

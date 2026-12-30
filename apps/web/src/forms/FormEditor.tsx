@@ -37,7 +37,7 @@ export const FormEditor = ({
     (field) => field.required && !values.find((entry) => entry.name === field.name)?.value,
   ).length;
   const generate = (flatten: boolean) => {
-    if (!execution.editable || !draft.acknowledged) {
+    if (!execution.editable) {
       return;
     }
     setFlattened(flatten);
@@ -48,7 +48,6 @@ export const FormEditor = ({
           input: { id: draft.inputs[0]?.id ?? "", name: file.name, blob: file },
           values,
           flatten,
-          acknowledged: draft.acknowledged,
           limits: pdfLimits,
         },
         options,

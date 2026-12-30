@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { ConfirmDiscard, SidebarInset, SidebarProvider, Toaster } from "@repo/core-ui";
 import { MergeWorkspace } from "./merge";
 import { MarkupWorkspace } from "./markup/MarkupWorkspace";
@@ -17,30 +16,46 @@ import { useTheme } from "./workspace/ThemeProvider";
 import { usePersonalSeal } from "./seal/usePersonalSeal";
 import { SealWorkspace } from "./seal/SealWorkspace";
 import { FormWorkspace } from "./forms/FormWorkspace";
+import { HomeWorkspace } from "./workspace/HomeWorkspace";
+import { useHomePdf } from "./workspace/useHomePdf";
 
-export const App = ({
-  initialRoute,
-  homePrototype,
-}: {
-  initialRoute?: ToolRoute;
-  homePrototype?: ReactNode;
-}) => {
+export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
   const workspace = useDocumentWorkspace();
   const seal = usePersonalSeal();
+  const home = useHomePdf();
   const locked = workspace.execution.locked || workspace.interactionLocked || seal.busy;
   const { theme } = useTheme();
   const { route, heading, confirmation, notice, request, keep, discard, transfer } =
     useToolNavigation(
       {
-        hasWork: workspace.draft.inputs.length > 0 || seal.hasWork,
+        hasWork: workspace.draft.inputs.length > 0 || seal.hasWork || Boolean(home.name),
         locked,
         discard: () => {
+          home.clear();
           workspace.discardForNavigation();
           seal.discard();
         },
       },
       initialRoute,
     );
+  const navigate = (next: ToolRoute) => {
+    const file = home.getFile();
+    if (route !== "home" || !file || next === "images" || next === "home" || next === "not-found") {
+      request(next);
+      return;
+    }
+    transfer(next, () => {
+      if (next === "seal") {
+        seal.select("pdf", file);
+      } else {
+        workspace.addFiles(
+          [file],
+          next === "forms" ? "form" : next === "markup" ? "markup" : "pdf",
+        );
+      }
+      home.clear();
+    });
+  };
   return (
     <SidebarProvider className="h-dvh min-h-0 overflow-hidden bg-background md:m-4 md:h-[calc(100dvh-2rem)] md:rounded-xl md:border md:border-y-0">
       <a
@@ -53,7 +68,7 @@ export const App = ({
       >
         Skip to content
       </a>
-      <ToolNavigation route={route} locked={locked} onNavigate={request} />
+      <ToolNavigation route={route} locked={locked} onNavigate={navigate} />
       <ToolSettingsProvider key={route}>
         <SidebarInset aria-labelledby="page-heading" className="min-h-0">
           <WorkspaceHeader route={route} locked={locked} heading={heading} onNavigate={request} />
@@ -101,17 +116,16 @@ export const App = ({
                   />
                 ) : route === "images" ? (
                   <ImageWorkspace key={workspace.draft.revision} workspace={workspace} />
-                ) : route === "home" && homePrototype ? (
-                  homePrototype
+                ) : route === "home" ? (
+                  <HomeWorkspace home={home} onNavigate={navigate} />
                 ) : (
-                  <ToolIntroduction route={route} onNavigate={request} />
+                  <ToolIntroduction onNavigate={request} />
                 )}
               </div>
               <ToolGuide route={route} />
               <WorkspaceFooter />
             </div>
           </div>
-          {route === "home" && homePrototype && <div className="h-20 shrink-0 border-t" />}
         </SidebarInset>
       </ToolSettingsProvider>
       <ConfirmDiscard

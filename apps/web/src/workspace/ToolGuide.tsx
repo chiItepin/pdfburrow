@@ -26,7 +26,7 @@ const guides = {
     steps: [
       "Add one supported PDF and wait for local validation.",
       "Draw a visual signature, add ink, highlights or text notes, and edit their placement.",
-      "Review the limitations, generate a flattened PDF, then choose Download PDF.",
+      "Generate a flattened PDF, then choose Download PDF.",
     ],
     detail:
       "Your edits live only in this tab. Signatures are visual marks, not digital signatures or identity guarantees. Existing page annotations (including links), encrypted files, forms and digital signatures are not supported. Reopening a downloaded copy does not restore editable markup.",
@@ -36,7 +36,7 @@ const guides = {
     steps: [
       "Add your PDF files and wait for local validation.",
       "Arrange whole files in the order you want, using Move up/down or dragging.",
-      "Review the preservation notice, merge your PDFs, and choose Download PDF.",
+      "Merge your PDFs and choose Download PDF.",
     ],
     detail:
       "Each file contributes all its pages. The output keeps page sizes and rotations without rasterizing pages. Supported form fields stay editable; same-named fields from separate inputs are renamed to stay independent. Review the downloaded PDF. Encrypted PDFs, XFA forms, and detected digitally signed files are not supported; annotations, bookmarks, and other document features may not be preserved.",
@@ -46,7 +46,7 @@ const guides = {
     steps: [
       "Add one PDF and wait for local validation.",
       "Select and arrange pages, enter ranges, choose fixed groups, split every page, or choose Page sets.",
-      "Review the preservation notice. Generate outputs in the existing operations, or use Your downloads in Page sets to download one PDF at a time.",
+      "Generate your PDFs, or use Your downloads in Page sets to download one PDF at a time.",
     ],
     detail:
       "In Page sets, every page starts as a separate PDF. Select pages and choose Group into one PDF to download them together, or Separate pages to restore individual PDFs. Your downloads labels each PDF by its original page numbers, in export order. Each Download PDF creates only that document; other operations offer individual downloads or a ZIP after generation. Selected pages can be reordered, and custom ranges combined or saved separately. Supported form fields on exported pages stay editable, with their current values. Review the downloaded PDF. Encrypted PDFs, XFA forms, and detected digital signatures are not supported.",
@@ -66,7 +66,7 @@ const guides = {
     steps: [
       "Add one PDF and wait for local validation.",
       "Select the pages to remove. Keep at least one page; the remaining pages stay in source order.",
-      "Review the output prediction and preservation notice, select Remove pages, then download your new PDF.",
+      "Review the output prediction, select Remove pages, then download your new PDF.",
     ],
     detail:
       "Your original stays unchanged. Removal rewrites the remaining pages without rasterizing them. Supported form fields on remaining pages stay editable, with their current values. Review the downloaded PDF. Annotations, bookmarks, and other document features may not be preserved. Encrypted PDFs, XFA forms, and detected digital signatures are not supported.",

@@ -11,7 +11,6 @@ export const useInputDraft = (announce: (message: string) => void) => {
   const [files] = useState(createFileRegistry);
   const [inputs, setInputs] = useState<InputRow[]>([]);
   const [revision, setRevision] = useState(0);
-  const [acknowledged, setAcknowledged] = useState(false);
   const [windowIndex, setWindowIndex] = useState(0);
   const addButton = useRef<HTMLButtonElement>(null);
   const focusAfterCommit = useFocusAfterCommit();
@@ -46,7 +45,6 @@ export const useInputDraft = (announce: (message: string) => void) => {
       return;
     }
     setInputs((current) => [...current, ...rows]);
-    setAcknowledged(false);
     announce(
       `${rows.length} file${rows.length === 1 ? "" : "s"} added. Checking ${kind === "image" ? "images" : "PDFs"} locally.`,
     );
@@ -58,7 +56,6 @@ export const useInputDraft = (announce: (message: string) => void) => {
     const next = remaining[Math.min(index, remaining.length - 1)];
     files.release(id);
     setInputs(remaining);
-    setAcknowledged(false);
     announce("File removed.");
     setWindowIndex(
       Math.floor(Math.max(0, Math.min(index, remaining.length - 1)) / visibleFileCount),
@@ -97,7 +94,6 @@ export const useInputDraft = (announce: (message: string) => void) => {
   const resetDraft = () => {
     files.releaseAll();
     setInputs([]);
-    setAcknowledged(false);
     setWindowIndex(0);
     setRevision((current) => current + 1);
   };
@@ -106,8 +102,6 @@ export const useInputDraft = (announce: (message: string) => void) => {
     inputs,
     revision,
     files,
-    acknowledged,
-    setAcknowledged,
     ready,
     resourceError,
     pageCount,

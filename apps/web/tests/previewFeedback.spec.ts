@@ -69,18 +69,14 @@ test("preview rendering and queued work have distinct visible states", async ({ 
   await expect(page.getByText("Generating preview...", { exact: true })).toHaveCount(0);
 });
 
-test("retrying a failed preview preserves validation, order, and acknowledgement", async ({
-  page,
-}) => {
+test("retrying a failed preview preserves validation and order", async ({ page }) => {
   await page.route("**/pdf.worker.min.js", (route) => route.abort());
   await choose(page, [await pdf("retry.pdf"), await pdf("keep-error.pdf")]);
   await expect(page.getByText("Preview unavailable", { exact: true })).toHaveCount(2);
   await expect(page.getByText("Output: one PDF, 2 pages, in the order above.")).toBeVisible();
-  await page.getByRole("checkbox").check();
   await page.unroute("**/pdf.worker.min.js");
   await page.getByRole("button", { name: "Retry preview of retry.pdf" }).click();
   await expect(page.getByRole("img", { name: "First page of retry.pdf" })).toBeVisible();
-  await expect(page.getByRole("checkbox")).toBeChecked();
   await expect(
     page.getByRole("list", { name: "PDF input order" }).getByRole("listitem"),
   ).toHaveCount(2);
@@ -124,7 +120,6 @@ test("page-copy progress uses the complete draft total and exposes numeric acces
       });`,
     }),
   );
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   const progress = page.getByRole("progressbar", { name: "Pages copied" });
   await expect(progress).toHaveAttribute("aria-valuenow", "1");
@@ -153,7 +148,6 @@ test("saving is indeterminate and reduced motion retains a static spinner and st
       });`,
     }),
   );
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   const status = page.getByRole("status", { name: "Merge status" });
   await expect(status).toContainText("Saving the merged PDF...");
@@ -170,7 +164,6 @@ test("completion and download toasts are selective and do not claim that a file 
   await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
   const toasts = page.locator("[data-sonner-toast]");
   await expect(toasts).toHaveCount(0);
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   await expect(toasts).toContainText("Your PDF is ready.");
   await expect(page.getByRole("heading", { name: "Your merged PDF is ready" })).toBeFocused();

@@ -64,15 +64,8 @@ test("a form with stale appearances and broken accessibility tags retains curren
     info.warnings.some((warning) => /Document features detected/.test(warning)),
     false,
   );
-  await assert.rejects(
-    splitDocuments(
-      { input, selection: { mode: "selected", pages: [1] }, acknowledged: false },
-      () => {},
-    ),
-    /Acknowledge/,
-  );
   const result = await splitDocuments(
-    { input, selection: { mode: "selected", pages: [1] }, acknowledged: true },
+    { input, selection: { mode: "selected", pages: [1] } },
     () => {},
   );
   const output = result[0];
@@ -99,7 +92,7 @@ test("visible widgets prevail over a stale catalog and detached widgets, and rep
       .lookup(PDFName.of("AcroForm"))
       .set(PDFName.of("Fields"), document.context.obj([detached.ref]));
   });
-  const output = await mergeDocuments({ inputs: [input, input], acknowledged: true }, () => {});
+  const output = await mergeDocuments({ inputs: [input, input] }, () => {});
   const pages = await assertEditable(output);
   const form = (await PDFDocument.load(await output.blob.arrayBuffer())).getForm();
   assert.equal(form.getTextField("visible").getText(), "Current visible value");
@@ -118,7 +111,7 @@ test("auto-fitted text retains complete values even when the previous font size 
     field.setText("Complete current filled value");
   });
   const [output] = await splitDocuments(
-    { input, selection: { mode: "selected", pages: [1] }, acknowledged: true },
+    { input, selection: { mode: "selected", pages: [1] } },
     () => {},
   );
   await assertEditable(output);
@@ -154,7 +147,7 @@ test("checkboxes with indirect appearance dictionaries, radio choices and dropdo
     dropdown.acroField.dict.set(PDFName.of("V"), PDFHexString.fromText("internal-value"));
   });
   const [output] = await splitDocuments(
-    { input, selection: { mode: "selected", pages: [1] }, acknowledged: true },
+    { input, selection: { mode: "selected", pages: [1] } },
     () => {},
   );
   const [page] = await assertEditable(output);
@@ -197,7 +190,7 @@ test("form normalization retains crop boxes, rotations, UserUnit and unrelated l
     );
     page.node.addAnnot(link);
   });
-  const output = await mergeDocuments({ inputs: [input], acknowledged: true }, () => {});
+  const output = await mergeDocuments({ inputs: [input] }, () => {});
   const source = await PDFDocument.load(await input.blob.arrayBuffer());
   const saved = await PDFDocument.load(await output.blob.arrayBuffer());
   for (const method of ["getMediaBox", "getCropBox", "getRotation"]) {
@@ -247,12 +240,9 @@ test("forms do not bypass missing required content, invalid resources, encryptio
       configure(document, page, field);
     });
     await assert.rejects(inspectPdf(input));
-    await assert.rejects(mergeDocuments({ inputs: [input], acknowledged: true }, () => {}));
+    await assert.rejects(mergeDocuments({ inputs: [input] }, () => {}));
     await assert.rejects(
-      splitDocuments(
-        { input, selection: { mode: "selected", pages: [1] }, acknowledged: true },
-        () => {},
-      ),
+      splitDocuments({ input, selection: { mode: "selected", pages: [1] } }, () => {}),
     );
   }
 });

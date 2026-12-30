@@ -49,7 +49,6 @@ for (const [active, queued] of [
   test(`retrying ${queued} does not abort or restart an active ${active} retry`, async ({
     page,
   }) => {
-    await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: `Retry preview of ${active}` }).click();
     await expect.poll(() => renderRequests(page)).toEqual([{ name: active, aborted: false }]);
     await expect(page.getByText("Generating preview...", { exact: true })).toHaveCount(1);
@@ -71,7 +70,6 @@ for (const [active, queued] of [
       { name: active, aborted: false },
       { name: queued, aborted: false },
     ]);
-    await expect(page.getByRole("checkbox")).toBeChecked();
     await expect(
       page.getByRole("list", { name: "PDF input order" }).getByRole("heading"),
     ).toHaveText(["1. first.pdf", "2. second.pdf"]);
@@ -119,7 +117,6 @@ test("generation pauses pending retries and cancellation resumes a single previe
   );
   await page.getByRole("button", { name: "Retry preview of first.pdf" }).click();
   await page.getByRole("button", { name: "Retry preview of second.pdf" }).click();
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   await expect(page.getByText("Preview paused", { exact: true })).toHaveCount(2);
   expect(await renderRequests(page)).toEqual([{ name: "first.pdf", aborted: true }]);
@@ -141,7 +138,6 @@ test("generation pauses pending retries and cancellation resumes a single previe
     ]);
   await page.evaluate(() => window.previewFixture.requests[2]!.complete());
   await expect(page.getByRole("img")).toHaveCount(2);
-  await expect(page.getByRole("checkbox")).toBeChecked();
 });
 
 test("changing the visible window cancels retries and releases previews outside that window", async ({

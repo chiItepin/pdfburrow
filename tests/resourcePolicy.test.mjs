@@ -96,7 +96,6 @@ test("actual configured source, selected-page and output-count boundaries are in
   const outputs = await splitDocuments(
     {
       input: source,
-      acknowledged: true,
       selection: { mode: "selected", pages: [1] },
       limits: { ...pdfLimits, totalPages: 1 },
     },
@@ -107,7 +106,6 @@ test("actual configured source, selected-page and output-count boundaries are in
     splitDocuments(
       {
         input: await input(201),
-        acknowledged: true,
         selection: { mode: "selected", pages: [1] },
         limits: pdfLimits,
       },
@@ -119,7 +117,6 @@ test("actual configured source, selected-page and output-count boundaries are in
     mergeDocuments(
       {
         inputs: [source, await input()],
-        acknowledged: true,
         limits: pdfLimits,
       },
       () => {},

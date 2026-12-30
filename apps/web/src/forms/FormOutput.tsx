@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Checkbox, Label, ModalDialog } from "@repo/core-ui";
+import { Button, ModalDialog } from "@repo/core-ui";
 import type { PdfOutput } from "@repo/pdf-engine";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 
@@ -16,7 +16,7 @@ export const FormOutput = ({
 }) => {
   const [confirm, setConfirm] = useState(false);
   const [handoffError, setHandoffError] = useState("");
-  const { draft, execution } = workspace;
+  const { execution } = workspace;
   const { resultHeading, jobError } = workspace.focus;
   const complete = execution.job.phase === "complete";
   const confirmFlatten = (open: boolean) => {
@@ -25,18 +25,6 @@ export const FormOutput = ({
   };
   return (
     <>
-      <Label className="mt-6 flex items-start gap-3 leading-relaxed">
-        <Checkbox
-          checked={draft.acknowledged}
-          disabled={!execution.editable}
-          onCheckedChange={(checked) => draft.setAcknowledged(checked === true)}
-          className="mt-1"
-        />
-        <span>
-          I understand that field fonts and appearance may change. I will review the downloaded PDF.
-          Document-level features, metadata, accessibility and PDF/A guarantees are not preserved.
-        </span>
-      </Label>
       <div className="mt-4 flex flex-wrap gap-3">
         {complete ? (
           <>
@@ -63,15 +51,12 @@ export const FormOutput = ({
           </>
         ) : (
           <>
-            <Button
-              disabled={!draft.acknowledged || !execution.editable}
-              onClick={() => onGenerate(false)}
-            >
+            <Button disabled={!execution.editable} onClick={() => onGenerate(false)}>
               Generate filled PDF
             </Button>
             <Button
               variant="outline"
-              disabled={!draft.acknowledged || !execution.editable}
+              disabled={!execution.editable}
               onClick={() => confirmFlatten(true)}
             >
               Prepare for visual signature
