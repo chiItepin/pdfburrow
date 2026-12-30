@@ -31,9 +31,17 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-export const ThemeProvider = ({ children }: { children: ReactNode }) => {
+export const ThemeProvider = ({
+  children,
+  paper = false,
+}: {
+  children: ReactNode;
+  paper?: boolean;
+}) => {
   const hydrated = useHydrated();
-  const [preference, setPreference] = useState(readTheme);
+  const [saved, setPreference] = useState(readTheme);
+  const [ink, setInk] = useState<Theme>("light");
+  const preference = paper ? { theme: ink, error: "" } : saved;
   useLayoutEffect(() => {
     if (!hydrated) {
       return;
@@ -54,6 +62,10 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     return () => window.removeEventListener("storage", sync);
   }, []);
   const setTheme = (theme: Theme) => {
+    if (paper) {
+      setInk(theme);
+      return;
+    }
     let error = "";
     try {
       localStorage.setItem(storageKey, theme);

@@ -23,8 +23,10 @@ const variant =
 hydrateRoot(
   root,
   <StrictMode>
-    <ThemeProvider>
-      {variant ? <BrandPrototype initial={variant}>{app}</BrandPrototype> : app}
-    </ThemeProvider>
+    {variant ? (
+      <BrandPrototype initial={variant}>{app}</BrandPrototype>
+    ) : (
+      <ThemeProvider>{app}</ThemeProvider>
+    )}
   </StrictMode>,
 );

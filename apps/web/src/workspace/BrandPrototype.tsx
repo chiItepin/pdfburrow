@@ -1,10 +1,11 @@
-// Throwaway: compare three restrained identities across PDFBurrow with ?variant=A, B or C.
+// Throwaway: compare restrained identities across PDFBurrow with ?variant=A, B, C or D.
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { LockKeyhole } from "lucide-react";
 import { useHydrated } from "./useHydrated";
 import { BrandContext } from "./brandPrototypeContext";
 import { PrototypeSwitcher } from "./PrototypeSwitcher";
 import { brandStyles } from "./brandPrototypeStyles";
+import { ThemeProvider } from "./ThemeProvider";
 
 export const Folio = () => (
   <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
@@ -29,6 +30,7 @@ const brands = [
   { key: "A", name: "Folio", mark: <Folio /> },
   { key: "B", name: "Index", mark: <Index /> },
   { key: "C", name: "Haven", mark: <Haven /> },
+  { key: "D", name: "E-Ink", mark: <Folio /> },
 ] as const;
 
 export const BrandPrototype = ({ initial, children }: { initial: string; children: ReactNode }) => {
@@ -60,14 +62,16 @@ export const BrandPrototype = ({ initial, children }: { initial: string; childre
     </div>
   );
   return (
-    <BrandContext.Provider value={hydrated ? { mark: brand.mark, hero } : null}>
-      {children}
-      {hydrated && (
-        <>
-          <style>{brandStyles}</style>
-          <PrototypeSwitcher variants={brands} current={current} onChange={setKey} />
-        </>
-      )}
-    </BrandContext.Provider>
+    <ThemeProvider paper={brand.key === "D"}>
+      <BrandContext.Provider value={hydrated ? { mark: brand.mark, hero } : null}>
+        {children}
+        {hydrated && (
+          <>
+            <style>{brandStyles}</style>
+            <PrototypeSwitcher variants={brands} current={current} onChange={setKey} />
+          </>
+        )}
+      </BrandContext.Provider>
+    </ThemeProvider>
   );
 };
