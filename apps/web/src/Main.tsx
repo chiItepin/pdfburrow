@@ -23,7 +23,7 @@ const prototype =
 const application = (
   <StrictMode>
     <ThemeProvider>
-      {prototype ? <PdfDropPrototype /> : <App initialRoute={page.route} />}
+      <App initialRoute={page.route} homePrototype={prototype && <PdfDropPrototype />} />
     </ThemeProvider>
   </StrictMode>
 );

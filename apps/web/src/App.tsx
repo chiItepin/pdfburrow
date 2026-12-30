@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ConfirmDiscard, SidebarInset, SidebarProvider, Toaster } from "@repo/core-ui";
 import { MergeWorkspace } from "./merge";
 import { MarkupWorkspace } from "./markup/MarkupWorkspace";
@@ -17,7 +18,13 @@ import { usePersonalSeal } from "./seal/usePersonalSeal";
 import { SealWorkspace } from "./seal/SealWorkspace";
 import { FormWorkspace } from "./forms/FormWorkspace";
 
-export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
+export const App = ({
+  initialRoute,
+  homePrototype,
+}: {
+  initialRoute?: ToolRoute;
+  homePrototype?: ReactNode;
+}) => {
   const workspace = useDocumentWorkspace();
   const seal = usePersonalSeal();
   const locked = workspace.execution.locked || workspace.interactionLocked || seal.busy;
@@ -94,6 +101,8 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
                   />
                 ) : route === "images" ? (
                   <ImageWorkspace key={workspace.draft.revision} workspace={workspace} />
+                ) : route === "home" && homePrototype ? (
+                  homePrototype
                 ) : (
                   <ToolIntroduction route={route} onNavigate={request} />
                 )}
@@ -102,6 +111,7 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
               <WorkspaceFooter />
             </div>
           </div>
+          {route === "home" && homePrototype && <div className="h-20 shrink-0 border-t" />}
         </SidebarInset>
       </ToolSettingsProvider>
       <ConfirmDiscard

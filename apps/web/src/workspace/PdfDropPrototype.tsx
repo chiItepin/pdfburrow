@@ -1,53 +1,117 @@
-// Throwaway: which single PDF target should open the home page? /?variant=A, B or C.
-import { Input } from "@repo/core-ui";
-import { FileUp, FolderOpen, Plus, Upload } from "lucide-react";
-import { useState } from "react";
+// Throwaway: compare three file-first layouts inside the home workspace via ?variant=A, B or C.
+import { Button, FileDropzone, Input } from "@repo/core-ui";
+import { FileUp } from "lucide-react";
+import { useRef, useState } from "react";
 import { PrototypeSwitcher } from "./PrototypeSwitcher";
+import { routePath } from "./routes";
+import { siteBasePath } from "./site";
+import { tools } from "./tools";
 
-export const VariantA = () => (
-  <span className="flex flex-col items-center gap-3">
-    <FileUp className="mb-2 size-12 text-primary" strokeWidth={1.4} />
-    <span className="text-2xl font-semibold tracking-tight">Drop a PDF here</span>
-    <span className="text-sm text-muted-foreground">
-      or <span className="text-foreground underline underline-offset-4">choose a file</span>
-    </span>
-  </span>
+type PickerProps = { select: (files: FileList) => void; message: string };
+
+export const VariantA = ({ select, message }: PickerProps) => (
+  <FileDropzone
+    disabled={false}
+    buttonRef={null}
+    onAddFiles={select}
+    accept=".pdf,application/pdf"
+    multiple={false}
+    label="Choose a PDF"
+    inputLabel="Choose a PDF file"
+    regionLabel="Add a PDF"
+  >
+    <p role="status" className="mt-3 max-w-full text-sm break-all text-muted-foreground">
+      {message || "or drag and drop it here"}
+    </p>
+  </FileDropzone>
 );
 
-export const VariantB = () => (
-  <span className="flex w-full flex-wrap items-center justify-center gap-4 sm:justify-between">
-    <span className="flex items-center gap-3 text-lg font-medium">
-      <FolderOpen className="size-7" /> Drop a PDF
-    </span>
-    <span className="flex items-center gap-2 rounded-md bg-primary px-5 py-3 text-sm text-primary-foreground">
-      <Upload className="size-4" /> Choose file
-    </span>
-  </span>
-);
+export const VariantB = ({ select, message }: PickerProps) => {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <div
+        className="flex flex-wrap items-center gap-4 rounded-lg border border-dashed bg-muted/30 p-6"
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          select(event.dataTransfer.files);
+        }}
+      >
+        <FileUp className="size-6 text-muted-foreground" />
+        <span role="status" className="min-w-32 flex-1 break-all">
+          {message || "Drop a PDF here"}
+        </span>
+        <Input
+          ref={input}
+          className="hidden"
+          type="file"
+          accept=".pdf,application/pdf"
+          aria-label="Choose a PDF file"
+          onChange={({ currentTarget }) => {
+            if (currentTarget.files?.length) {
+              select(currentTarget.files);
+            }
+            currentTarget.value = "";
+          }}
+        />
+        <Button onClick={() => input.current?.click()}>Choose a PDF</Button>
+      </div>
+      <h3 className="mt-8 mb-3 font-medium">Or start with a tool</h3>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {tools.map(({ route, label, icon: Icon }) => (
+          <Button key={route} asChild variant="outline" className="h-14 justify-start gap-3">
+            <a href={routePath(route, siteBasePath)}>
+              <Icon /> {label}
+            </a>
+          </Button>
+        ))}
+      </div>
+    </>
+  );
+};
 
-export const VariantC = () => (
-  <span className="flex flex-col items-center gap-5">
-    <Plus className="size-24 transition-transform group-hover:scale-110" strokeWidth={1} />
-    <span className="text-3xl font-medium tracking-tight sm:text-5xl">Add a PDF</span>
-    <span>Click or drop anywhere in this box</span>
-  </span>
+export const VariantC = (props: PickerProps) => (
+  <div className="grid gap-4 lg:grid-cols-[3fr_2fr] lg:gap-8">
+    <VariantA {...props} />
+    <aside className="lg:border-l lg:pl-8">
+      <h3 className="mb-3 font-medium">Working with pages?</h3>
+      {tools
+        .filter(({ route }) => route === "merge" || route === "split" || route === "remove")
+        .map(({ route, label, description, icon: Icon }) => (
+          <Button
+            key={route}
+            asChild
+            variant="ghost"
+            className="h-auto w-full justify-start gap-3 px-1 py-3 text-left whitespace-normal"
+          >
+            <a href={routePath(route, siteBasePath)}>
+              <Icon />
+              <span>
+                {label}
+                <span className="block font-normal text-muted-foreground">{description}</span>
+              </span>
+            </a>
+          </Button>
+        ))}
+    </aside>
+  </div>
 );
 
 const variants = [
-  { key: "A", name: "Centered", view: VariantA, style: "max-w-xl min-h-72 border-dashed" },
-  { key: "B", name: "Compact", view: VariantB, style: "max-w-lg shadow-sm" },
-  { key: "C", name: "Full page", view: VariantC, style: "min-h-[75dvh] bg-muted/50 border-dashed" },
-];
+  { key: "A", name: "Workspace", view: VariantA },
+  { key: "B", name: "Tool grid", view: VariantB },
+  { key: "C", name: "Split view", view: VariantC },
+] as const;
 
 export const PdfDropPrototype = () => {
   const [key, setKey] = useState(() => new URLSearchParams(location.search).get("variant"));
-  const [dragging, setDragging] = useState(false);
   const [message, setMessage] = useState("");
   const current = Math.max(
     0,
     variants.findIndex((variant) => variant.key === key),
   );
-  const { view: View, style } = variants[current] ?? variants[0]!;
+  const View = variants[current]?.view ?? VariantA;
   const select = (files: FileList) => {
     const file = files[0];
     setMessage(
@@ -57,38 +121,10 @@ export const PdfDropPrototype = () => {
     );
   };
   return (
-    <main className="grid min-h-dvh place-items-center bg-background px-5 py-20 text-foreground">
-      <div
-        className={`group relative flex w-full flex-col items-center justify-center gap-4 rounded-2xl border-2 p-7 text-center transition-colors hover:border-primary focus-within:ring-2 focus-within:ring-ring ${style} ${dragging ? "border-primary bg-accent" : "border-muted-foreground/40"}`}
-      >
-        <View />
-        <span role="status" className="max-w-full text-sm break-all empty:hidden">
-          {message}
-        </span>
-        <Input
-          type="file"
-          aria-label="Choose or drop a PDF"
-          accept=".pdf,application/pdf"
-          className="absolute inset-0 size-full cursor-pointer opacity-0"
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDragging(false);
-            select(event.dataTransfer.files);
-          }}
-          onChange={({ currentTarget }) => {
-            if (currentTarget.files?.length) {
-              select(currentTarget.files);
-            }
-            currentTarget.value = "";
-          }}
-        />
-      </div>
+    <section className="py-8">
+      <h2 className="mb-5 text-xl font-semibold">Start with a PDF</h2>
+      <View select={select} message={message} />
       <PrototypeSwitcher variants={variants} current={current} onChange={setKey} />
-    </main>
+    </section>
   );
 };
