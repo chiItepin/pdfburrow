@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
-import { hydrateRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
+import { PdfDropPrototype } from "./workspace/PdfDropPrototype";
 import { App } from "@/App";
 import { ThemeProvider } from "./workspace/ThemeProvider";
 import { pageRegistry } from "./workspace/pageRegistry";
@@ -14,11 +15,20 @@ if (!page || page.source !== "react") {
   throw new Error("The prerendered application route is missing or invalid.");
 }
 
-hydrateRoot(
-  root,
+declare const process: { env: { NODE_ENV: string } };
+const prototype =
+  process.env.NODE_ENV === "development" &&
+  page.route === "home" &&
+  new URLSearchParams(location.search).has("variant");
+const application = (
   <StrictMode>
     <ThemeProvider>
-      <App initialRoute={page.route} />
+      {prototype ? <PdfDropPrototype /> : <App initialRoute={page.route} />}
     </ThemeProvider>
-  </StrictMode>,
+  </StrictMode>
 );
+if (prototype) {
+  createRoot(root).render(application);
+} else {
+  hydrateRoot(root, application);
+}
