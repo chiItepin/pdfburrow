@@ -70,7 +70,7 @@ export const MergeWorkspace = ({
             <FilePicker
               disabled={!editable || !capable}
               buttonRef={draft.addButton}
-              onAddFiles={workspace.addFiles}
+              onAddFiles={(files) => workspace.addFiles(files, "merge")}
             />
             <InputList
               draft={draft}

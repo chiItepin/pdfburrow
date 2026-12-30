@@ -1,13 +1,31 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createNavigation } from "./navigation";
-import type { NavigationGuard } from "./navigation";
+import type { usePersonalSeal } from "../seal/usePersonalSeal";
+import type { useDocumentWorkspace } from "./useDocumentWorkspace";
+import { useHomePdf } from "./useHomePdf";
+import { toolCatalog } from "./tools";
+import type { HandoffResult } from "./types";
 import { readRoute } from "./routes";
 import type { ToolRoute } from "./routes";
 import { siteBasePath } from "./site";
 import { updatePageMetadata } from "./updatePageMetadata";
 import { useHydrated } from "./useHydrated";
 
-export const useToolNavigation = (guard: NavigationGuard, initialRoute?: ToolRoute) => {
+export const useToolNavigation = (
+  workspace: ReturnType<typeof useDocumentWorkspace>,
+  seal: ReturnType<typeof usePersonalSeal>,
+  initialRoute?: ToolRoute,
+) => {
+  const { selection: home, handoff } = useHomePdf();
+  const guard = {
+    hasWork: workspace.draft.inputs.length > 0 || seal.hasWork || Boolean(home.name),
+    locked: workspace.execution.locked || workspace.interactionLocked || seal.busy,
+    discard: () => {
+      home.clear();
+      workspace.discardForNavigation();
+      seal.discard();
+    },
+  };
   const hydrated = useHydrated();
   const [wasHydrated, setWasHydrated] = useState(hydrated);
   const latest = useRef(guard);
@@ -45,16 +63,46 @@ export const useToolNavigation = (guard: NavigationGuard, initialRoute?: ToolRou
   useEffect(() => {
     updatePageMetadata(route);
   }, [route]);
+  const transfer = (next: ToolRoute, receive: () => HandoffResult): HandoffResult =>
+    controller.current?.transfer(next, receive) ?? {
+      accepted: false,
+      message: "Navigation is not ready. Try again.",
+    };
+  const navigate = (next: ToolRoute) => {
+    const target =
+      route === "home" && home.name
+        ? toolCatalog.forPdf().find((tool) => tool.route === next)
+        : undefined;
+    if (!target) {
+      controller.current?.request(next);
+      return;
+    }
+    handoff((file) =>
+      transfer(next, () =>
+        target.input === "seal" ? seal.receivePdf(file) : workspace.receivePdf(file, target.route),
+      ),
+    );
+  };
+  const signForm = (): HandoffResult => {
+    const destination = "markup";
+    return transfer(destination, () => {
+      const output = workspace.execution.downloads.values()[0];
+      if (!output) {
+        return { accepted: false, message: "The flattened PDF is unavailable. Generate it again." };
+      }
+      const file = new File([output.blob], output.suggestedFilename, { type: "application/pdf" });
+      return workspace.receivePdf(file, destination);
+    });
+  };
   return {
+    home,
+    locked: guard.locked,
     route,
     heading,
     confirmation,
     notice,
-    request: (next: ToolRoute) => {
-      controller.current?.request(next);
-    },
-    transfer: (next: ToolRoute, replaceDraft: () => void) =>
-      controller.current?.transfer(next, replaceDraft) ?? false,
+    navigate,
+    signForm,
     keep: () => {
       controller.current?.keep();
     },

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useFocusAfterCommit } from "@repo/core-ui";
-import type { DiscardAction, InputRow, MoveDirection } from "./types";
+import type { DiscardAction, HandoffResult, MoveDirection } from "./types";
+import { toolCatalog, type DraftRoute, type PdfDraftRoute } from "./tools";
 import { useInputDraft } from "./useInputDraft";
 import { useDocumentJob } from "./useDocumentJob";
 import { useWorkspaceLifecycle } from "./useWorkspaceLifecycle";
@@ -21,12 +22,12 @@ export const useDocumentWorkspace = () => {
       typeof Blob.prototype.arrayBuffer === "function" &&
       typeof crypto.randomUUID === "function");
 
-  const addFiles = (files: FileList | readonly File[], kind: InputRow["kind"] = "pdf") => {
+  const addFiles = (files: FileList | readonly File[], route: DraftRoute) => {
     if (!execution.editable || !capable) {
       return;
     }
     execution.editDraft();
-    draft.addFiles(files, kind);
+    draft.addFiles(files, toolCatalog.get(route).input);
   };
   const removeFile = (id: string) => {
     if (!execution.editable) {
@@ -75,6 +76,27 @@ export const useDocumentWorkspace = () => {
     notice: draft.resourceError || notice,
     announce,
     addFiles,
+    receivePdf: (file: File, route: PdfDraftRoute): HandoffResult => {
+      if (!capable) {
+        return {
+          accepted: false,
+          message:
+            "This browser cannot run the local PDF worker. Try a current browser with local file support.",
+        };
+      }
+      if (execution.locked || interactionLocked) {
+        return {
+          accepted: false,
+          message: "Wait for the current operation to finish before changing tools.",
+        };
+      }
+      const result = draft.replaceFile(file, toolCatalog.get(route).input);
+      if (result.accepted) {
+        execution.editDraft();
+        setConfirmation(null);
+      }
+      return result;
+    },
     removeFile,
     moveFile,
     discardForNavigation: () => {

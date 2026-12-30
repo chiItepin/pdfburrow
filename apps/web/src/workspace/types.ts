@@ -31,6 +31,7 @@ export type DocumentTask = (context: {
 
 export type MoveDirection = "up" | "down";
 export type DiscardAction = "reset" | "edit";
+export type HandoffResult = { accepted: true } | { accepted: false; message: string };
 export type Thumbnail =
   | { state: "queued" | "rendering" | "paused" }
   | { state: "ready"; url: string }

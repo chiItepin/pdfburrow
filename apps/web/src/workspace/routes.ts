@@ -27,15 +27,3 @@ export const readRoute = (
   }
   return "not-found";
 };
-
-export const routeTitles: Record<ToolRoute, string> = {
-  home: "Home",
-  forms: "Fill & sign",
-  markup: "Sign & annotate PDF",
-  seal: "Personal seal",
-  merge: "Merge PDFs",
-  split: "Split / Extract",
-  remove: "Remove pages",
-  images: "Images to PDF",
-  "not-found": "Tool not found",
-};

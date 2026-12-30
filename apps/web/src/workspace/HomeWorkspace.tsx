@@ -5,7 +5,7 @@ import { useRef } from "react";
 import type { ToolRoute } from "./routes";
 import { routePath } from "./routes";
 import { siteBasePath } from "./site";
-import { tools } from "./tools";
+import { toolCatalog } from "./tools";
 import type { useHomePdf } from "./useHomePdf";
 import { useHydrated } from "./useHydrated";
 
@@ -13,7 +13,7 @@ export const HomeWorkspace = ({
   home,
   onNavigate,
 }: {
-  home: ReturnType<typeof useHomePdf>;
+  home: ReturnType<typeof useHomePdf>["selection"];
   onNavigate: (route: ToolRoute) => void;
 }) => {
   const input = useRef<HTMLInputElement>(null);
@@ -75,30 +75,28 @@ export const HomeWorkspace = ({
         {home.name ? "Choose a tool for this PDF" : "Or start with a tool"}
       </h3>
       <div className="grid @xl:grid-cols-2 @xl:gap-3.5 @4xl:grid-cols-3">
-        {tools
-          .filter(({ route }) => !home.name || route !== "images")
-          .map(({ route, label }) => (
-            <Button
-              key={route}
-              asChild
-              variant="outline"
-              className="h-auto min-h-[4.7rem] justify-start gap-4 rounded-none border-0 border-t border-border bg-transparent px-1 py-3 text-left text-lg leading-snug font-normal whitespace-normal after:ml-auto after:content-['→'] hover:border-foreground has-[>svg]:px-1 dark:bg-transparent @xl:min-h-[5.8rem] @xl:rounded-lg @xl:border @xl:p-[1.1rem] @xl:after:hidden @xl:has-[>svg]:px-[1.1rem]"
+        {(home.name ? toolCatalog.forPdf() : toolCatalog.all()).map((tool) => (
+          <Button
+            key={tool.route}
+            asChild
+            variant="outline"
+            className="h-auto min-h-[4.7rem] justify-start gap-4 rounded-none border-0 border-t border-border bg-transparent px-1 py-3 text-left text-lg leading-snug font-normal whitespace-normal after:ml-auto after:content-['→'] hover:border-foreground has-[>svg]:px-1 dark:bg-transparent @xl:min-h-[5.8rem] @xl:rounded-lg @xl:border @xl:p-[1.1rem] @xl:after:hidden @xl:has-[>svg]:px-[1.1rem]"
+          >
+            <a
+              href={routePath(tool.route, siteBasePath)}
+              aria-label={`Open ${tool.label}`}
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                  return;
+                }
+                event.preventDefault();
+                onNavigate(tool.route);
+              }}
             >
-              <a
-                href={routePath(route, siteBasePath)}
-                aria-label={`Open ${label}`}
-                onClick={(event) => {
-                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-                    return;
-                  }
-                  event.preventDefault();
-                  onNavigate(route);
-                }}
-              >
-                <ToolArtwork route={route} label={label} />
-              </a>
-            </Button>
-          ))}
+              <ToolArtwork tool={tool} />
+            </a>
+          </Button>
+        ))}
       </div>
     </section>
   );

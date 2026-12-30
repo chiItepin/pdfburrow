@@ -1,27 +1,14 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useHydrated } from "./useHydrated";
-
-type Theme = "light" | "dark";
-const storageKey = "pdfburrow-theme";
-const storageMessage = "Your theme could not be saved. It will apply only to this visit.";
-
-const readTheme = (): { theme: Theme; error: string } => {
-  if (typeof window === "undefined") {
-    return { theme: "light", error: "" };
-  }
-  try {
-    const value = localStorage.getItem(storageKey);
-    if (value === null || value === "light" || value === "dark") {
-      return { theme: value ?? "light", error: "" };
-    }
-    console.warn("PDFBurrow found an invalid saved theme preference.");
-    return { theme: "light", error: "The saved theme was not recognized. Using light mode." };
-  } catch (error) {
-    console.warn("PDFBurrow could not read the theme preference.", error);
-    return { theme: "light", error: storageMessage };
-  }
-};
+import {
+  applyTheme,
+  defaultTheme,
+  readTheme,
+  saveTheme,
+  subscribeTheme,
+  type Theme,
+} from "./theme";
 
 interface ThemeContextValue {
   readonly theme: Theme;
@@ -38,35 +25,16 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     if (!hydrated) {
       return;
     }
-    document.documentElement.classList.toggle("dark", preference.theme === "dark");
-    document.documentElement.style.colorScheme = preference.theme;
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", preference.theme === "dark" ? "#1b1c1a" : "#f3f2ed");
+    applyTheme(preference.theme);
   }, [hydrated, preference.theme]);
-  useEffect(() => {
-    const sync = (event: StorageEvent) => {
-      if (event.key === storageKey || event.key === null) {
-        setPreference(readTheme());
-      }
-    };
-    window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
-  }, []);
+  useEffect(() => subscribeTheme(setPreference), []);
   const setTheme = (theme: Theme) => {
-    let error = "";
-    try {
-      localStorage.setItem(storageKey, theme);
-    } catch (cause) {
-      console.warn("PDFBurrow could not save the theme preference.", cause);
-      error = storageMessage;
-    }
-    setPreference({ theme, error });
+    setPreference(saveTheme(theme));
   };
   return (
     <ThemeContext.Provider
       value={{
-        theme: hydrated ? preference.theme : "light",
+        theme: hydrated ? preference.theme : defaultTheme,
         error: hydrated ? preference.error : "",
         setTheme,
       }}

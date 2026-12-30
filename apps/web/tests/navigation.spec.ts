@@ -24,12 +24,43 @@ test("Home carries the selected PDF into a tool without exposing its name in his
   await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
   await choosePdf(page);
   await expect(page.getByRole("status")).toContainText("private-document.pdf");
+  await expect(page.getByRole("link", { name: "Open Images to PDF" })).toHaveCount(0);
   await page.getByRole("link", { name: "Open Merge PDFs" }).click();
   await expect(page).toHaveURL(/\/merge\/$/);
   await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain(
     "private-document.pdf",
   );
+});
+
+test("Home keeps the selection and route when Personal seal rejects a file", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
+  await page.getByLabel("Choose a PDF file").setInputFiles({
+    name: "empty.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.alloc(0),
+  });
+  await page.getByRole("link", { name: "Open Personal seal" }).click();
+  await expect(page.getByRole("alert")).toContainText("Choose a nonempty PDF");
+  await expect(page.getByRole("status")).toHaveText("empty.pdf");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
+  await page.getByRole("button", { name: "Remove PDF", exact: true }).click();
+  await choosePdf(page);
+  await navigateToTool(page, "Personal seal");
+  await expect(page).toHaveURL(/\/seal\/$/);
+  await expect(page.getByText("private-document.pdf", { exact: false })).toBeVisible();
+});
+
+test("an unavailable PDF worker leaves the selected file on Home", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, "Worker", { value: undefined }));
+  await page.goto("./");
+  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
+  await choosePdf(page);
+  await page.getByRole("link", { name: "Open Merge PDFs" }).click();
+  await expect(page.getByRole("alert")).toContainText("cannot run the local PDF worker");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
+  await expect(page.getByRole("status")).toHaveText("private-document.pdf");
 });
 
 test("Home accepts a PDF drop and keeps it when an incompatible tool change is cancelled", async ({

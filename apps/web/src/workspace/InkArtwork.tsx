@@ -1,4 +1,4 @@
-import type { tools } from "./tools";
+import type { Tool } from "./tools";
 
 const paper = "var(--background)";
 
@@ -57,7 +57,6 @@ export const PaperTray = () => (
   </svg>
 );
 
-type Route = (typeof tools)[number]["route"];
 const drawings = {
   forms: (
     <>
@@ -109,17 +108,7 @@ const drawings = {
     </>
   ),
 };
-const captions = {
-  forms: "Complete form fields",
-  markup: "Add signatures, notes and highlights",
-  seal: "Seal or verify a document",
-  merge: "Combine files in order",
-  split: "Save pages as separate PDFs",
-  remove: "Keep only the pages you need",
-  images: "Turn JPEGs and PNGs into a PDF",
-};
-
-export const ToolArtwork = ({ route, label }: { route: Route; label: string }) => (
+export const ToolArtwork = ({ tool }: { tool: Tool }) => (
   <>
     <svg
       className="size-[2.2rem]"
@@ -131,12 +120,12 @@ export const ToolArtwork = ({ route, label }: { route: Route; label: string }) =
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      {drawings[route]}
+      {drawings[tool.route]}
     </svg>
     <span>
-      {label}
+      {tool.label}
       <small className="mt-1 block font-sans text-[0.8rem] leading-snug text-muted-foreground">
-        {captions[route]}
+        {tool.caption}
       </small>
     </span>
   </>

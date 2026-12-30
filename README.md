@@ -231,10 +231,12 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
   the workspace. The light e-ink theme is the default; only this preference is saved in local
   storage, never documents. If preference storage is unavailable, the switch still
   works for the visit and reports that the choice could not be saved.
-  Saved appearance is applied before the workspace loads and keeps supported
-  browser chrome in sync with theme changes.
+  The initial inline script and React share `workspace/theme.ts`. Both use the
+  active stylesheet's background for browser chrome, including before hydration.
 - On Home, choose or drop one PDF and select a PDF tool from the grid or sidebar.
-  The tool checks the file locally. You can also open a tool first, including
+  The tool checks the file locally. If it cannot accept the handoff, you keep
+  the selection on Home. A rejected transfer to visual signing likewise keeps
+  the form and its generated copy. You can also open a tool first, including
   Images to PDF for JPEG or PNG files. Under the configured base, Home is `/`;
   form filling is `forms/`; signing/markup is `sign/`; merge is `merge/`; split/extraction is `split/`;
   page removal is `remove/`;
@@ -255,6 +257,9 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
   cancellation and downloads stay with the documents.
 - Inputs come before settings in reading/tab order. Dragging is optional; keyboard ordering,
   removal, focus restoration, and status announcements remain available.
+- `apps/web/src/workspace/tools.ts` defines the tool catalog, including display
+  labels, captions and input compatibility. `useToolNavigation` coordinates handoffs
+  with the receiving tool before committing navigation.
 - `apps/web/src/workspace` owns the file registry, required PDF/image validation queue,
   windowed inputs, preview cache, document job lifecycle, and output/download
   ownership. All six document-editing tools share one draft/job owner and download lifecycle.

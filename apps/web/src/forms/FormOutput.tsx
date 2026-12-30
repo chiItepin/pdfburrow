@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, ModalDialog } from "@repo/core-ui";
-import type { PdfOutput } from "@repo/pdf-engine";
+import type { HandoffResult } from "../workspace/types";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 
 export const FormOutput = ({
@@ -12,7 +12,7 @@ export const FormOutput = ({
   workspace: ReturnType<typeof useDocumentWorkspace>;
   flattened: boolean;
   onGenerate: (flatten: boolean) => void;
-  onSign: (output: PdfOutput) => boolean;
+  onSign: () => HandoffResult;
 }) => {
   const [confirm, setConfirm] = useState(false);
   const [handoffError, setHandoffError] = useState("");
@@ -21,6 +21,7 @@ export const FormOutput = ({
   const complete = execution.job.phase === "complete";
   const confirmFlatten = (open: boolean) => {
     setConfirm(open);
+    setHandoffError("");
     workspace.setInteractionLocked(open);
   };
   return (
@@ -34,11 +35,9 @@ export const FormOutput = ({
             {flattened && (
               <Button
                 onClick={() => {
-                  const output = execution.downloads.values()[0];
-                  if (!output || !onSign(output)) {
-                    setHandoffError(
-                      "The signature editor could not open. Your filled form is retained. Retry after any pending navigation finishes.",
-                    );
+                  const result = onSign();
+                  if (!result.accepted) {
+                    setHandoffError(`${result.message} Your filled form is retained.`);
                   }
                 }}
               >
@@ -101,7 +100,7 @@ export const FormOutput = ({
           {execution.downloads.error}
         </p>
       )}
-      {handoffError && (
+      {complete && flattened && handoffError && (
         <p role="alert" className="mt-3 text-destructive">
           {handoffError}
         </p>

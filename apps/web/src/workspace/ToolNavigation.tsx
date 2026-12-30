@@ -15,7 +15,7 @@ import {
 import { routePath } from "./routes";
 import type { ToolRoute } from "./routes";
 import { siteBasePath } from "./site";
-import { tools } from "./tools";
+import { toolCatalog } from "./tools";
 import { useTheme } from "./ThemeProvider";
 
 export const ToolNavigation = ({
@@ -30,7 +30,10 @@ export const ToolNavigation = ({
   const { isMobile, setOpenMobile } = useSidebar();
   const { theme, setTheme, error } = useTheme();
   const pending = useRef<ToolRoute | null>(null);
-  const entries = [{ route: "home", label: "Home", icon: House } as const, ...tools];
+  const entries = [
+    { route: "home", label: toolCatalog.title("home"), icon: House } as const,
+    ...toolCatalog.all(),
+  ];
   return (
     <Sidebar
       aria-label="Workspace sidebar"

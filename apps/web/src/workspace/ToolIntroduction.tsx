@@ -3,7 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { ToolRoute } from "./routes";
 import { routePath } from "./routes";
 import { siteBasePath } from "./site";
-import { tools } from "./tools";
+import { toolCatalog } from "./tools";
 
 export const ToolIntroduction = ({ onNavigate }: { onNavigate: (route: ToolRoute) => void }) => (
   <section className="max-w-3xl py-10 sm:py-12" aria-label="Tool availability">
@@ -13,7 +13,7 @@ export const ToolIntroduction = ({ onNavigate }: { onNavigate: (route: ToolRoute
       a link.
     </p>
     <div className="mt-8 divide-y border-y">
-      {tools.map(({ route: value, label, description, icon: Icon }) => (
+      {toolCatalog.all().map(({ route: value, label, description, icon: Icon }) => (
         <Button
           key={value}
           variant="ghost"

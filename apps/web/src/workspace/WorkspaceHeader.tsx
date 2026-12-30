@@ -14,7 +14,8 @@ import {
   DropdownMenuTrigger,
   SidebarTrigger,
 } from "@repo/core-ui";
-import { routePath, routeTitles } from "./routes";
+import { routePath } from "./routes";
+import { toolCatalog } from "./tools";
 import type { ToolRoute } from "./routes";
 import { siteBasePath } from "./site";
 import { ToolSettingsTrigger } from "./ToolSettingsSidebar";
@@ -97,7 +98,7 @@ export const WorkspaceHeader = ({
                 tabIndex={-1}
                 className="rounded-sm text-sm leading-snug focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring md:text-base"
               >
-                {routeTitles[route]}
+                {toolCatalog.title(route)}
               </h1>
             </BreadcrumbPage>
           </BreadcrumbItem>

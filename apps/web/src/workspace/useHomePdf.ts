@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useBeforeUnload } from "./useBeforeUnload";
 import { fileAdditionError } from "./resourcePolicy";
+import type { HandoffResult } from "./types";
 
 export const useHomePdf = () => {
   const file = useRef<File | null>(null);
@@ -28,5 +29,17 @@ export const useHomePdf = () => {
     setName(pdf.name);
     setError("");
   };
-  return { getFile: () => file.current, name, error, select, clear };
+  const handoff = (send: (pdf: File) => HandoffResult) => {
+    if (!file.current) {
+      setError("Choose a PDF first.");
+      return;
+    }
+    const result = send(file.current);
+    if (result.accepted) {
+      clear();
+    } else {
+      setError(result.message);
+    }
+  };
+  return { selection: { name, error, select, clear }, handoff };
 };

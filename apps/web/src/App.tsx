@@ -17,45 +17,13 @@ import { usePersonalSeal } from "./seal/usePersonalSeal";
 import { SealWorkspace } from "./seal/SealWorkspace";
 import { FormWorkspace } from "./forms/FormWorkspace";
 import { HomeWorkspace } from "./workspace/HomeWorkspace";
-import { useHomePdf } from "./workspace/useHomePdf";
 
 export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
   const workspace = useDocumentWorkspace();
   const seal = usePersonalSeal();
-  const home = useHomePdf();
-  const locked = workspace.execution.locked || workspace.interactionLocked || seal.busy;
   const { theme } = useTheme();
-  const { route, heading, confirmation, notice, request, keep, discard, transfer } =
-    useToolNavigation(
-      {
-        hasWork: workspace.draft.inputs.length > 0 || seal.hasWork || Boolean(home.name),
-        locked,
-        discard: () => {
-          home.clear();
-          workspace.discardForNavigation();
-          seal.discard();
-        },
-      },
-      initialRoute,
-    );
-  const navigate = (next: ToolRoute) => {
-    const file = home.getFile();
-    if (route !== "home" || !file || next === "images" || next === "home" || next === "not-found") {
-      request(next);
-      return;
-    }
-    transfer(next, () => {
-      if (next === "seal") {
-        seal.select("pdf", file);
-      } else {
-        workspace.addFiles(
-          [file],
-          next === "forms" ? "form" : next === "markup" ? "markup" : "pdf",
-        );
-      }
-      home.clear();
-    });
-  };
+  const { route, heading, confirmation, notice, navigate, keep, discard, home, locked, signForm } =
+    useToolNavigation(workspace, seal, initialRoute);
   return (
     <SidebarProvider className="h-dvh min-h-0 overflow-hidden bg-background md:m-4 md:h-[calc(100dvh-2rem)] md:border md:border-y-0">
       <a
@@ -71,7 +39,7 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
       <ToolNavigation route={route} locked={locked} onNavigate={navigate} />
       <ToolSettingsProvider key={route}>
         <SidebarInset aria-labelledby="page-heading" className="min-h-0">
-          <WorkspaceHeader route={route} locked={locked} heading={heading} onNavigate={request} />
+          <WorkspaceHeader route={route} locked={locked} heading={heading} onNavigate={navigate} />
           <div
             className="min-h-0 flex-1 overflow-y-auto outline-none [overflow-anchor:none] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring has-[[data-settings-docked]]:mr-80"
             data-workspace-scroll
@@ -86,22 +54,7 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
                   </p>
                 )}
                 {route === "forms" ? (
-                  <FormWorkspace
-                    workspace={workspace}
-                    onSign={(output) =>
-                      transfer("markup", () => {
-                        workspace.discardForNavigation();
-                        workspace.draft.addFiles(
-                          [
-                            new File([output.blob], output.suggestedFilename, {
-                              type: "application/pdf",
-                            }),
-                          ],
-                          "markup",
-                        );
-                      })
-                    }
-                  />
+                  <FormWorkspace workspace={workspace} onSign={signForm} />
                 ) : route === "seal" ? (
                   <SealWorkspace seal={seal} />
                 ) : route === "markup" ? (
@@ -119,7 +72,7 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
                 ) : route === "home" ? (
                   <HomeWorkspace home={home} onNavigate={navigate} />
                 ) : (
-                  <ToolIntroduction onNavigate={request} />
+                  <ToolIntroduction onNavigate={navigate} />
                 )}
               </div>
               <ToolGuide route={route} />

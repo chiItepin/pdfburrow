@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Button, ConfirmDiscard, FileDropzone } from "@repo/core-ui";
-import type { PdfOutput } from "@repo/pdf-engine";
+import type { HandoffResult } from "../workspace/types";
 import { InputCard } from "../workspace/InputCard";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 
@@ -13,7 +13,7 @@ export const FormWorkspace = ({
   onSign,
 }: {
   workspace: ReturnType<typeof useDocumentWorkspace>;
-  onSign: (output: PdfOutput) => boolean;
+  onSign: () => HandoffResult;
 }) => {
   const { draft, execution } = workspace;
   const { draftHeading } = workspace.focus;
@@ -60,7 +60,7 @@ export const FormWorkspace = ({
                 );
                 return;
               }
-              workspace.addFiles(files, "form");
+              workspace.addFiles(files, "forms");
             }}
           >
             <p className="mt-3 text-sm text-muted-foreground">

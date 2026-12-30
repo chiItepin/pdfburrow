@@ -71,7 +71,22 @@ export const writeStaticPages = async () => {
     const { pageRegistry, pageFilename, pageMetadata, structuredData, renderPage } = require(
       renderer,
     );
-    const template = await readFile(new URL("../index.html", import.meta.url), "utf8");
+    const theme = await build({
+      absWorkingDir: appDirectory,
+      entryPoints: ["src/initializeTheme.ts"],
+      bundle: true,
+      minify: true,
+      write: false,
+      format: "iife",
+    });
+    const script = theme.outputFiles[0];
+    if (!script) {
+      throw new Error("Missing initial theme script.");
+    }
+    const template = (await readFile(new URL("../index.html", import.meta.url), "utf8")).replace(
+      "/* INITIAL_THEME */",
+      () => script.text,
+    );
     const urls = [];
     for (const page of pageRegistry) {
       const html =

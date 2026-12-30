@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Label, NativeSelect, NativeSelectOption } from "@repo/core-ui";
-import type { FormInfo, PdfOutput } from "@repo/pdf-engine";
+import type { FormInfo } from "@repo/pdf-engine";
+import type { HandoffResult } from "../workspace/types";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 import { pdfLimits } from "../workspace/resourcePolicy";
 import { FormFields } from "./FormFields";
@@ -16,7 +17,7 @@ export const FormEditor = ({
   file: File;
   info: FormInfo;
   workspace: ReturnType<typeof useDocumentWorkspace>;
-  onSign: (output: PdfOutput) => boolean;
+  onSign: () => HandoffResult;
 }) => {
   const [values, setValues] = useState(() =>
     info.fields.map(({ name, value }) => ({ name, value })),

@@ -51,6 +51,7 @@ test("theme switch works by keyboard, persists, and follows the user across tool
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await closeToolSidebar(page);
   await navigateToTool(page, "Split / Extract");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Split / Extract");
   await addSplitSource(page, 2);
   await expect(page.locator("#page-1")).toHaveCSS("background-color", "rgb(27, 28, 26)");
   await withToolSettings(page, async () => {

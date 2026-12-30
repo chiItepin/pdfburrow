@@ -27,6 +27,31 @@ const downloadBytes = async (page: Page, label: string) => {
   return { bytes: await readFile(path), name: download.suggestedFilename() };
 };
 
+test("an oversized signing handoff keeps the form and its downloadable copy", async ({ page }) => {
+  await openForm(page);
+  const name = page.getByRole("textbox", { name: "Full name (required)", exact: true });
+  await name.fill("Keep this value");
+  await page.route("**/forms.worker.js", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `self.onmessage = () => self.postMessage({
+      type: "result", result: { kind: "success", value: { operation: "fill", output: {
+        suggestedFilename: "large.pdf", blob: new Blob([new Uint8Array(20 * 1024 * 1024 + 1)], {type: "application/pdf"})
+      }}}
+    });`,
+    }),
+  );
+  await page.getByRole("button", { name: "Prepare for visual signature" }).click();
+  await page.getByRole("button", { name: "Flatten copy" }).click();
+  await page.getByRole("button", { name: "Continue to visual signing" }).click();
+  await expect(page.getByRole("alert")).toContainText("20 MiB");
+  await expect(page).toHaveURL(/\/forms\/$/);
+  const saved = await downloadBytes(page, "Download flattened PDF");
+  expect(saved.bytes.length).toBe(20 * 1024 * 1024 + 1);
+  await page.getByRole("button", { name: "Edit form" }).click();
+  await expect(name).toHaveValue("Keep this value");
+});
+
 test("fills actual controls, preserves editable values and passes a flattened copy to signing", async ({
   page,
   context,
