@@ -16,7 +16,7 @@ export const useHomePdf = () => {
   };
   const select = (files: FileList) => {
     const pdf = files[0];
-    if (files.length !== 1 || !pdf || !/\.pdf$/i.test(pdf.name)) {
+    if (files.length !== 1 || !pdf) {
       setError("Choose one PDF file.");
       return;
     }
@@ -26,7 +26,7 @@ export const useHomePdf = () => {
       return;
     }
     file.current = pdf;
-    setName(pdf.name);
+    setName(pdf.name || "Unnamed PDF");
     setError("");
   };
   const handoff = (send: (pdf: File) => HandoffResult) => {

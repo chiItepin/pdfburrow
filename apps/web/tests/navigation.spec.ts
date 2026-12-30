@@ -2,11 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
 import { closeToolSidebar, navigateToTool, openToolSidebar } from "./fixtures/workspaceNavigation";
 
-const choosePdf = async (page: Page) => {
+const choosePdf = async (page: Page, name = "private-document.pdf") => {
   const document = await PDFDocument.create();
   document.addPage([300, 400]);
   await page.locator('input[type="file"]').setInputFiles({
-    name: "private-document.pdf",
+    name,
     mimeType: "application/pdf",
     buffer: Buffer.from(await document.save()),
   });
@@ -17,19 +17,19 @@ const addPdf = async (page: Page) => {
   await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
 };
 
-test("Home carries the selected PDF into a tool without exposing its name in history", async ({
+test("Home carries an extensionless PDF into a tool without exposing its name in history", async ({
   page,
 }) => {
   await page.goto("./");
   await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
-  await choosePdf(page);
-  await expect(page.getByRole("status")).toContainText("private-document.pdf");
+  await choosePdf(page, "private-document");
+  await expect(page.getByRole("status")).toHaveText("private-document");
   await expect(page.getByRole("link", { name: "Open Images to PDF" })).toHaveCount(0);
   await page.getByRole("link", { name: "Open Merge PDFs" }).click();
   await expect(page).toHaveURL(/\/merge\/$/);
   await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain(
-    "private-document.pdf",
+    "private-document",
   );
 });
 
