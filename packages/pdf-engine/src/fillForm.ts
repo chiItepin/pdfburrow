@@ -45,12 +45,6 @@ export const fillPdfForm = async (
   request: FillFormRequest,
   progress: (value: PdfProgress) => void,
 ): Promise<PdfOutput> => {
-  if (!request.acknowledged) {
-    throw new PdfError(
-      "invalid",
-      "Review and acknowledge the form preservation limitations first.",
-    );
-  }
   progress({ phase: "validating", completed: 0, total: 1 });
   const { document, info } = await prepare(request.input, request.limits ?? {});
   const values = new Map<string, FormValue["value"]>();

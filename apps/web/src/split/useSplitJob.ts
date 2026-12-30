@@ -12,15 +12,7 @@ export const useSplitJob = (
   const input = draft.inputs[0];
   const removing = selection?.mode === "remove";
   const generate = () => {
-    if (
-      !input ||
-      !selection ||
-      !editable ||
-      !draft.ready ||
-      !draft.acknowledged ||
-      !valid ||
-      !capable
-    ) {
+    if (!input || !selection || !editable || !draft.ready || !valid || !capable) {
       return;
     }
     void execution.start(async (options) => {
@@ -33,7 +25,6 @@ export const useSplitJob = (
         {
           input: { id: input.id, name: input.name, blob },
           selection,
-          acknowledged: draft.acknowledged,
           limits: pdfLimits,
         },
         options,

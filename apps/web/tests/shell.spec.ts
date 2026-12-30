@@ -41,37 +41,31 @@ test("theme switch works by keyboard, persists, and follows the user across tool
   page,
 }) => {
   await page.goto("./");
-  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
   expect(await page.evaluate(() => localStorage.getItem("pdfburrow-theme"))).toBeNull();
   await openToolSidebar(page);
   const themeSwitch = page.getByRole("switch", { name: "Dark mode", exact: true });
-  await themeSwitch.focus();
-  await page.keyboard.press("Space");
-  await expect(themeSwitch).not.toBeChecked();
-  await closeToolSidebar(page);
-  await page.reload();
-  await expect(page.locator("html")).not.toHaveClass(/dark/);
-  await openToolSidebar(page);
   await themeSwitch.focus();
   await page.keyboard.press("Space");
   await expect(themeSwitch).toBeChecked();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await closeToolSidebar(page);
   await navigateToTool(page, "Split / Extract");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Split / Extract");
   await addSplitSource(page, 2);
-  await expect(page.locator("#page-1")).toHaveCSS("background-color", "rgb(32, 37, 41)");
+  await expect(page.locator("#page-1")).toHaveCSS("background-color", "rgb(27, 28, 26)");
   await withToolSettings(page, async () => {
     await page.getByRole("radio", { name: "Fixed page-count groups", exact: true }).check();
     await expect(page.getByRole("spinbutton", { name: "Pages per PDF" })).toHaveCSS(
       "background-color",
-      "rgb(32, 37, 41)",
+      "rgb(27, 28, 26)",
     );
   });
   await page.getByRole("button", { name: "Start over", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCSS("color", "rgb(237, 240, 242)");
+  await expect(page.getByRole("dialog")).toHaveCSS("color", "rgb(238, 237, 231)");
   await expect(page.getByRole("button", { name: "Discard", exact: true })).toHaveCSS(
     "color",
-    "rgb(25, 29, 32)",
+    "rgb(27, 28, 26)",
   );
   await page.getByRole("button", { name: "Discard", exact: true }).click();
   await page.reload();
@@ -98,7 +92,7 @@ test("unavailable preference storage is reported without breaking the theme swit
   await page.goto("./");
   await openToolSidebar(page);
   await page.getByRole("switch", { name: "Dark mode", exact: true }).click();
-  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await expect(page.locator("html")).toHaveClass(/dark/);
   await expect(page.getByRole("alert")).toContainText("Your theme could not be saved");
 });
 
@@ -154,7 +148,7 @@ test("tool layout fits narrow, tablet, and desktop widths without horizontal ove
   page,
 }) => {
   await page.goto("./#/merge");
-  for (const width of [320, 768, 1024, 1440]) {
+  for (const width of [320, 390, 700, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -176,10 +170,16 @@ test("tool layout fits narrow, tablet, and desktop widths without horizontal ove
         "border-bottom-width",
         "0px",
       );
-      await expect(page.locator("main footer")).toHaveCSS("border-top-width", "0px");
+      await expect(page.locator("main footer")).toHaveCSS("border-top-width", "1px");
+    } else {
+      const trigger = await page
+        .getByRole("button", { name: "Show breadcrumb navigation" })
+        .boundingBox();
+      const divider = await page.locator('[data-slot="breadcrumb-separator"]').boundingBox();
+      expect(trigger!.x + trigger!.width).toBeLessThan(divider!.x);
     }
     await expect(page.getByRole("button", { name: "Show breadcrumb navigation" })).toBeVisible({
-      visible: width < 640,
+      visible: width < 768,
     });
   }
 });
@@ -232,9 +232,7 @@ test("right settings sidebar can be collapsed, scrolled independently, and reope
   await expect(page.getByRole("button", { name: "Convert to PDF", exact: true })).toBeVisible();
 });
 
-test("scrolling stays inside the rounded shell without moving headers or painting through corners", async ({
-  page,
-}) => {
+test("scrolling stays inside the square shell without moving headers", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 600 });
   await page.goto("./");
   const shell = page.locator('[data-slot="sidebar-wrapper"]');
@@ -249,13 +247,5 @@ test("scrolling stays inside the rounded shell without moving headers or paintin
   expect(await shell.boundingBox()).toEqual(initialShell);
   expect(await header.boundingBox()).toEqual(initialHeader);
   expect(initialShell!.y + initialShell!.height).toBe(584);
-  expect(
-    await shell.evaluate((el) => {
-      const rect = el.getBoundingClientRect();
-      return [
-        [rect.right - 1, rect.top + 1],
-        [rect.right - 1, rect.bottom - 1],
-      ].every(([x, y]) => !el.contains(document.elementFromPoint(x!, y!)));
-    }),
-  ).toBe(true);
+  await expect(shell).toHaveCSS("border-radius", "0px");
 });

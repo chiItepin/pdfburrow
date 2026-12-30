@@ -57,7 +57,7 @@ export const ImageWorkspace = ({
               accept=".jpg,.jpeg,.png,image/jpeg,image/png"
               disabled={!editable || !images.capable}
               buttonRef={draft.addButton}
-              onAddFiles={(files) => workspace.addFiles(files, "image")}
+              onAddFiles={(files) => workspace.addFiles(files, "images")}
             >
               <p className="mt-3 text-sm text-muted-foreground">
                 Or drop static JPEG or PNG images here. Your originals stay on your device and are

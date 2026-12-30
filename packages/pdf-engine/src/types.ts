@@ -39,7 +39,6 @@ export interface PdfLimits {
 
 export interface MergeRequest {
   readonly inputs: readonly PdfInput[];
-  readonly acknowledged: boolean;
   readonly limits?: PdfLimits;
 }
 

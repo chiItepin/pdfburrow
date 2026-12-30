@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, Label, NativeSelect, NativeSelectOption } from "@repo/core-ui";
-import type { FormInfo, PdfOutput } from "@repo/pdf-engine";
+import type { FormInfo } from "@repo/pdf-engine";
+import type { HandoffResult } from "../workspace/types";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 import { pdfLimits } from "../workspace/resourcePolicy";
 import { FormFields } from "./FormFields";
@@ -16,7 +17,7 @@ export const FormEditor = ({
   file: File;
   info: FormInfo;
   workspace: ReturnType<typeof useDocumentWorkspace>;
-  onSign: (output: PdfOutput) => boolean;
+  onSign: () => HandoffResult;
 }) => {
   const [values, setValues] = useState(() =>
     info.fields.map(({ name, value }) => ({ name, value })),
@@ -37,7 +38,7 @@ export const FormEditor = ({
     (field) => field.required && !values.find((entry) => entry.name === field.name)?.value,
   ).length;
   const generate = (flatten: boolean) => {
-    if (!execution.editable || !draft.acknowledged) {
+    if (!execution.editable) {
       return;
     }
     setFlattened(flatten);
@@ -48,7 +49,6 @@ export const FormEditor = ({
           input: { id: draft.inputs[0]?.id ?? "", name: file.name, blob: file },
           values,
           flatten,
-          acknowledged: draft.acknowledged,
           limits: pdfLimits,
         },
         options,

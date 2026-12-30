@@ -1,6 +1,7 @@
 import { readRoute, routePath } from "./routes";
 import type { ToolRoute } from "./routes";
 import { siteBasePath } from "./site";
+import type { HandoffResult } from "./types";
 
 interface Entry {
   readonly owner: "pdfburrow";
@@ -136,16 +137,21 @@ export const createNavigation = (callbacks: NavigationCallbacks) => {
   window.addEventListener("popstate", pop);
   return {
     request,
-    transfer: (route: ToolRoute, replaceDraft: () => void) => {
+    transfer: (route: ToolRoute, receive: () => HandoffResult): HandoffResult => {
       if (restoring || pending || replay || callbacks.guard().locked) {
-        callbacks.blocked();
-        return false;
+        return {
+          accepted: false,
+          message: "Wait for the current operation or navigation to finish, then try again.",
+        };
+      }
+      const result = receive();
+      if (!result.accepted) {
+        return result;
       }
       const entry: Entry = { owner: "pdfburrow", index: current.index + 1, route };
-      replaceDraft();
       write(entry, false);
       accept(entry, false);
-      return true;
+      return result;
     },
     keep: () => {
       pending = null;

@@ -184,7 +184,6 @@ test("result previews stay pannable without unlocking edits or discarding the ge
   const { canvas, viewport } = await prepare(page, "Select", true);
   const mark = page.locator("[data-markup-id]");
   const original = await mark.getAttribute("transform");
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Generate PDF", exact: true }).click();
   await expect(page.getByRole("button", { name: "Download PDF", exact: true })).toBeEnabled();
   await viewport.scrollIntoViewIfNeeded();

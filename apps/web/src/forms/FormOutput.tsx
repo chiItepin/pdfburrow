@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Button, Checkbox, Label, ModalDialog } from "@repo/core-ui";
-import type { PdfOutput } from "@repo/pdf-engine";
+import { Button, ModalDialog } from "@repo/core-ui";
+import type { HandoffResult } from "../workspace/types";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 
 export const FormOutput = ({
@@ -12,31 +12,20 @@ export const FormOutput = ({
   workspace: ReturnType<typeof useDocumentWorkspace>;
   flattened: boolean;
   onGenerate: (flatten: boolean) => void;
-  onSign: (output: PdfOutput) => boolean;
+  onSign: () => HandoffResult;
 }) => {
   const [confirm, setConfirm] = useState(false);
   const [handoffError, setHandoffError] = useState("");
-  const { draft, execution } = workspace;
+  const { execution } = workspace;
   const { resultHeading, jobError } = workspace.focus;
   const complete = execution.job.phase === "complete";
   const confirmFlatten = (open: boolean) => {
     setConfirm(open);
+    setHandoffError("");
     workspace.setInteractionLocked(open);
   };
   return (
     <>
-      <Label className="mt-6 flex items-start gap-3 leading-relaxed">
-        <Checkbox
-          checked={draft.acknowledged}
-          disabled={!execution.editable}
-          onCheckedChange={(checked) => draft.setAcknowledged(checked === true)}
-          className="mt-1"
-        />
-        <span>
-          I understand that field fonts and appearance may change. I will review the downloaded PDF.
-          Document-level features, metadata, accessibility and PDF/A guarantees are not preserved.
-        </span>
-      </Label>
       <div className="mt-4 flex flex-wrap gap-3">
         {complete ? (
           <>
@@ -46,11 +35,9 @@ export const FormOutput = ({
             {flattened && (
               <Button
                 onClick={() => {
-                  const output = execution.downloads.values()[0];
-                  if (!output || !onSign(output)) {
-                    setHandoffError(
-                      "The signature editor could not open. Your filled form is retained. Retry after any pending navigation finishes.",
-                    );
+                  const result = onSign();
+                  if (!result.accepted) {
+                    setHandoffError(`${result.message} Your filled form is retained.`);
                   }
                 }}
               >
@@ -63,15 +50,12 @@ export const FormOutput = ({
           </>
         ) : (
           <>
-            <Button
-              disabled={!draft.acknowledged || !execution.editable}
-              onClick={() => onGenerate(false)}
-            >
+            <Button disabled={!execution.editable} onClick={() => onGenerate(false)}>
               Generate filled PDF
             </Button>
             <Button
               variant="outline"
-              disabled={!draft.acknowledged || !execution.editable}
+              disabled={!execution.editable}
               onClick={() => confirmFlatten(true)}
             >
               Prepare for visual signature
@@ -116,7 +100,7 @@ export const FormOutput = ({
           {execution.downloads.error}
         </p>
       )}
-      {handoffError && (
+      {complete && flattened && handoffError && (
         <p role="alert" className="mt-3 text-destructive">
           {handoffError}
         </p>

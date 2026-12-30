@@ -26,7 +26,7 @@ test("page sets is optional, groups without downloads, and preserves membership 
   await expect(page.getByRole("button", { name: "Prepare ZIP for all PDFs" })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Download PDF: Page 1", exact: true }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await expect(page.getByRole("button", { name: "Group into one PDF" })).toBeDisabled();
   const groupingToast = page.locator("[data-sonner-toast]").filter({ hasText: "Pages grouped." });
   const separationToast = page
@@ -125,7 +125,6 @@ test("one clicked set downloads exact arranged content, pixels and geometry; oth
   await expect(page.getByRole("listitem", { name: "Pages 3 + 1", exact: true })).toContainText(
     "Combined PDF (2 pages)",
   );
-  await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
   expect(downloads).toEqual([]);
   const grouped = await downloadSplit(page, "Download PDF: Pages 3 + 1");
   expect(grouped.name).toBe("embedded-text-pages-3-1.pdf");
@@ -175,7 +174,6 @@ test("windowed selection and more than 50 conceptual sets still generate only th
   await expect(page.getByRole("listitem", { name: "Pages 1 + 10", exact: true })).toContainText(
     "Combined PDF (2 pages)",
   );
-  await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
   const output = await downloadSplit(page, "Download PDF: Pages 1 + 10");
   expect((await PDFDocument.load(output.bytes)).getPages().map((item) => item.getWidth())).toEqual([
     300, 309,

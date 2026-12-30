@@ -19,7 +19,6 @@ export type SplitSelection =
 export interface SplitRequest {
   readonly input: PdfInput;
   readonly selection: SplitSelection;
-  readonly acknowledged: boolean;
   readonly limits?: PdfLimits;
 }
 

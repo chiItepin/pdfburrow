@@ -28,14 +28,11 @@ const danglingStructure = async (configure = () => {}) => {
 const rejectInEveryOperation = async (input, expected) => {
   await assert.rejects(inspectPdf(input), expected);
   await assert.rejects(
-    mergeDocuments({ inputs: [input], acknowledged: true }, () => {}),
+    mergeDocuments({ inputs: [input] }, () => {}),
     expected,
   );
   await assert.rejects(
-    splitDocuments(
-      { input, selection: { mode: "selected", pages: [1] }, acknowledged: true },
-      () => {},
-    ),
+    splitDocuments({ input, selection: { mode: "selected", pages: [1] } }, () => {}),
     expected,
   );
 };
@@ -47,11 +44,8 @@ test("supported forms with dangling accessibility references are prepared for al
     field.addToPage(page);
   });
   assert.equal((await inspectPdf(input)).hasEditableForms, true);
-  await mergeDocuments({ inputs: [input], acknowledged: true }, () => {});
-  await splitDocuments(
-    { input, selection: { mode: "selected", pages: [1] }, acknowledged: true },
-    () => {},
-  );
+  await mergeDocuments({ inputs: [input] }, () => {});
+  await splitDocuments({ input, selection: { mode: "selected", pages: [1] } }, () => {});
 });
 
 test("XFA and detached fields remain unsupported when other object references are missing", async () => {

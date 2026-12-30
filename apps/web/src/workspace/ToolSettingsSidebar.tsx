@@ -113,7 +113,7 @@ export const ToolSettingsSidebar = ({
       id={panelId}
       data-settings-docked
       aria-labelledby={titleId}
-      className="fixed top-20 right-[calc(1rem+1px)] bottom-4 z-10 flex w-80 flex-col rounded-br-xl border-l bg-sidebar"
+      className="fixed top-20 right-[calc(1rem+1px)] bottom-4 z-10 flex w-80 flex-col border-l bg-sidebar"
     >
       <h2 id={titleId} className="shrink-0 border-b px-6 py-5 font-semibold">
         {title}

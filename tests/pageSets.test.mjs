@@ -152,7 +152,7 @@ test("a requested set alone plans and generates its exact ordered pages under un
   const plan = planSplit(input.name, 60, selection, limits);
   assert.equal(plan.outputCount, 1);
   assert.equal(plan.totalPages, 2);
-  const outputs = await splitDocuments({ input, selection, limits, acknowledged: true }, () => {});
+  const outputs = await splitDocuments({ input, selection, limits }, () => {});
   assert.equal(outputs.length, 1);
   const pdf = await PDFDocument.load(await outputs[0].blob.arrayBuffer());
   assert.deepEqual(

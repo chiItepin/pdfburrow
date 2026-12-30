@@ -49,9 +49,7 @@ test("merge produces exactly ordered pages with unchanged boxes, rotations and t
   const first = await fixture("first.pdf");
   const second = await fixture("second.pdf", () => {}, 3);
   const progress = [];
-  const output = await mergeDocuments({ inputs: [second, first], acknowledged: true }, (value) =>
-    progress.push(value),
-  );
+  const output = await mergeDocuments({ inputs: [second, first] }, (value) => progress.push(value));
   assert.equal(output.suggestedFilename, "second-merged.pdf");
   assert.equal(output.blob.type, "application/pdf");
   const merged = await PDFDocument.load(await output.blob.arrayBuffer());
@@ -82,7 +80,7 @@ test("merge produces exactly ordered pages with unchanged boxes, rotations and t
 test("one source and repeated sources are valid without silently omitting pages", async () => {
   const input = await fixture("single.pdf", () => {}, 1);
   for (const inputs of [[input], [input, input]]) {
-    const output = await mergeDocuments({ inputs, acknowledged: true }, () => {});
+    const output = await mergeDocuments({ inputs }, () => {});
     assert.equal(
       (await PDFDocument.load(await output.blob.arrayBuffer())).getPageCount(),
       inputs.length,
@@ -90,14 +88,10 @@ test("one source and repeated sources are valid without silently omitting pages"
   }
 });
 
-test("reject missing acknowledgement, no input, wrong content and corrupt PDFs", async () => {
+test("reject no input, wrong content and corrupt PDFs", async () => {
   await assert.rejects(
-    mergeDocuments({ inputs: [], acknowledged: true }, () => {}),
+    mergeDocuments({ inputs: [] }, () => {}),
     /Add at least/,
-  );
-  await assert.rejects(
-    mergeDocuments({ inputs: [await fixture()], acknowledged: false }, () => {}),
-    /Acknowledge/,
   );
   for (const text of ["not a pdf", "%PDF-1.7\nbroken"]) {
     await assert.rejects(
@@ -173,14 +167,11 @@ test("calibrated-limit enforcement rejects above but permits at the boundary", a
   await inspectPdf(input, { perInputBytes: input.blob.size, totalPages: 2 });
   await assert.rejects(inspectPdf(input, { perInputBytes: input.blob.size - 1 }), /input bytes/);
   await assert.rejects(
-    mergeDocuments(
-      { inputs: [input, input], acknowledged: true, limits: { totalPages: 3 } },
-      () => {},
-    ),
+    mergeDocuments({ inputs: [input, input], limits: { totalPages: 3 } }, () => {}),
     /Total pages/,
   );
   await assert.rejects(
-    mergeDocuments({ inputs: [input], acknowledged: true, limits: { outputBytes: 1 } }, () => {}),
+    mergeDocuments({ inputs: [input], limits: { outputBytes: 1 } }, () => {}),
     /Output bytes/,
   );
 });
@@ -206,7 +197,7 @@ test("merge enforces combined input limits at and above each configured boundary
     totalInputBytes: input.blob.size * 2,
     totalPages: 4,
   };
-  const result = await mergeDocuments({ inputs, acknowledged: true, limits }, () => {});
+  const result = await mergeDocuments({ inputs, limits }, () => {});
   assert.equal((await PDFDocument.load(await result.blob.arrayBuffer())).getPageCount(), 4);
   for (const [key, label] of [
     ["inputCount", /Input count/],
@@ -216,9 +207,8 @@ test("merge enforces combined input limits at and above each configured boundary
   ]) {
     const progress = [];
     await assert.rejects(
-      mergeDocuments(
-        { inputs, acknowledged: true, limits: { ...limits, [key]: limits[key] - 1 } },
-        (value) => progress.push(value),
+      mergeDocuments({ inputs, limits: { ...limits, [key]: limits[key] - 1 } }, (value) =>
+        progress.push(value),
       ),
       label,
     );

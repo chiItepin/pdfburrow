@@ -16,26 +16,16 @@ import { useTheme } from "./workspace/ThemeProvider";
 import { usePersonalSeal } from "./seal/usePersonalSeal";
 import { SealWorkspace } from "./seal/SealWorkspace";
 import { FormWorkspace } from "./forms/FormWorkspace";
+import { HomeWorkspace } from "./workspace/HomeWorkspace";
 
 export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
   const workspace = useDocumentWorkspace();
   const seal = usePersonalSeal();
-  const locked = workspace.execution.locked || workspace.interactionLocked || seal.busy;
   const { theme } = useTheme();
-  const { route, heading, confirmation, notice, request, keep, discard, transfer } =
-    useToolNavigation(
-      {
-        hasWork: workspace.draft.inputs.length > 0 || seal.hasWork,
-        locked,
-        discard: () => {
-          workspace.discardForNavigation();
-          seal.discard();
-        },
-      },
-      initialRoute,
-    );
+  const { route, heading, confirmation, notice, navigate, keep, discard, home, locked, signForm } =
+    useToolNavigation(workspace, seal, initialRoute);
   return (
-    <SidebarProvider className="h-dvh min-h-0 overflow-hidden bg-background md:m-4 md:h-[calc(100dvh-2rem)] md:rounded-xl md:border md:border-y-0">
+    <SidebarProvider className="h-dvh min-h-0 overflow-hidden bg-background md:m-4 md:h-[calc(100dvh-2rem)] md:border md:border-y-0">
       <a
         href="#page-heading"
         className="sr-only z-50 rounded-md bg-background p-3 focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
@@ -46,10 +36,10 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
       >
         Skip to content
       </a>
-      <ToolNavigation route={route} locked={locked} onNavigate={request} />
+      <ToolNavigation route={route} locked={locked} onNavigate={navigate} />
       <ToolSettingsProvider key={route}>
         <SidebarInset aria-labelledby="page-heading" className="min-h-0">
-          <WorkspaceHeader route={route} locked={locked} heading={heading} onNavigate={request} />
+          <WorkspaceHeader route={route} locked={locked} heading={heading} onNavigate={navigate} />
           <div
             className="min-h-0 flex-1 overflow-y-auto outline-none [overflow-anchor:none] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring has-[[data-settings-docked]]:mr-80"
             data-workspace-scroll
@@ -64,22 +54,7 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
                   </p>
                 )}
                 {route === "forms" ? (
-                  <FormWorkspace
-                    workspace={workspace}
-                    onSign={(output) =>
-                      transfer("markup", () => {
-                        workspace.discardForNavigation();
-                        workspace.draft.addFiles(
-                          [
-                            new File([output.blob], output.suggestedFilename, {
-                              type: "application/pdf",
-                            }),
-                          ],
-                          "markup",
-                        );
-                      })
-                    }
-                  />
+                  <FormWorkspace workspace={workspace} onSign={signForm} />
                 ) : route === "seal" ? (
                   <SealWorkspace seal={seal} />
                 ) : route === "markup" ? (
@@ -94,8 +69,10 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
                   />
                 ) : route === "images" ? (
                   <ImageWorkspace key={workspace.draft.revision} workspace={workspace} />
+                ) : route === "home" ? (
+                  <HomeWorkspace home={home} onNavigate={navigate} />
                 ) : (
-                  <ToolIntroduction route={route} onNavigate={request} />
+                  <ToolIntroduction onNavigate={navigate} />
                 )}
               </div>
               <ToolGuide route={route} />

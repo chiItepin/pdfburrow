@@ -18,9 +18,6 @@ export const addSplitSource = async (page: Page, count = 10, name = "report.pdf"
 
 export const generateSplit = async (page: Page) => {
   await closeToolSettings(page);
-  await page
-    .getByRole("checkbox", { name: "I understand these limitations for the current PDF inputs." })
-    .check();
   await page.getByRole("button", { name: /^(Generate PDFs|Retry generation)$/ }).click();
   await expect(page.getByRole("heading", { name: "Your PDFs are ready" })).toBeFocused();
 };

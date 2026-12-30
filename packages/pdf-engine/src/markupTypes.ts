@@ -33,6 +33,5 @@ export type MarkupObject = MarkupBox &
 export interface MarkupRequest {
   readonly input: PdfInput;
   readonly objects: readonly MarkupObject[];
-  readonly acknowledged: boolean;
   readonly limits?: PdfLimits;
 }

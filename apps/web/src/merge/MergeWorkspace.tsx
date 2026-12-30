@@ -2,7 +2,6 @@ import { Button, ConfirmDiscard, Spinner } from "@repo/core-ui";
 import { FilePicker } from "./FilePicker";
 import { InputList } from "../workspace/InputList";
 import { MergeResult } from "./MergeResult";
-import { PreservationNotice } from "../workspace/PreservationNotice";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 import { usePreviews } from "../workspace/usePreviews";
 import { formPreviewSources, renderPdfPreview } from "../workspace/previewRenderers";
@@ -28,7 +27,7 @@ export const MergeWorkspace = ({
     formPreviewSources(draft.visible),
   );
   const mergeFiles = () => {
-    if (!editable || !draft.ready || !draft.acknowledged || !capable) {
+    if (!editable || !draft.ready || !capable) {
       return;
     }
     void execution.start(async (options) => {
@@ -39,7 +38,7 @@ export const MergeWorkspace = ({
         }
         return { id: input.id, name: input.name, blob };
       });
-      return mergeTask(inputs, draft.acknowledged)(options);
+      return mergeTask(inputs)(options);
     });
   };
   return (
@@ -71,7 +70,7 @@ export const MergeWorkspace = ({
             <FilePicker
               disabled={!editable || !capable}
               buttonRef={draft.addButton}
-              onAddFiles={workspace.addFiles}
+              onAddFiles={(files) => workspace.addFiles(files, "merge")}
             />
             <InputList
               draft={draft}
@@ -84,13 +83,6 @@ export const MergeWorkspace = ({
             />
           </div>
           <section className="tool-actions" aria-label="Merge output">
-            {draft.inputs.length > 0 && (
-              <PreservationNotice
-                disabled={!editable}
-                acknowledged={draft.acknowledged}
-                onAcknowledge={draft.setAcknowledged}
-              />
-            )}
             <p className="mt-4 text-sm">
               {draft.ready
                 ? `Output: one PDF, ${draft.pageCount} page${draft.pageCount === 1 ? "" : "s"}, in the order above.`
@@ -102,7 +94,7 @@ export const MergeWorkspace = ({
               <div className="mt-4 flex flex-wrap gap-3">
                 <Button
                   size="lg"
-                  disabled={!draft.ready || !draft.acknowledged || locked || !capable}
+                  disabled={!draft.ready || locked || !capable}
                   onClick={mergeFiles}
                 >
                   {locked && <Spinner aria-hidden="true" />}

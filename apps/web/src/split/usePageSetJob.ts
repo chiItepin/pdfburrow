@@ -26,7 +26,7 @@ export const usePageSetJob = (workspace: ReturnType<typeof useDocumentWorkspace>
     }
   };
   const download = async (set: PageSet) => {
-    if (!input || !execution.editable || !draft.ready || !draft.acknowledged || !capable) {
+    if (!input || !execution.editable || !draft.ready || !capable) {
       return;
     }
     const filename = pageSetFilename(input.name, set.pages);
@@ -50,7 +50,6 @@ export const usePageSetJob = (workspace: ReturnType<typeof useDocumentWorkspace>
           {
             input: { id: input.id, name: input.name, blob },
             selection: { mode: "selected", pages: set.pages },
-            acknowledged: draft.acknowledged,
             limits: pdfLimits,
           },
           options,

@@ -2,16 +2,85 @@ import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
 import { closeToolSidebar, navigateToTool, openToolSidebar } from "./fixtures/workspaceNavigation";
 
-const addPdf = async (page: Page) => {
+const choosePdf = async (page: Page, name = "private-document.pdf") => {
   const document = await PDFDocument.create();
   document.addPage([300, 400]);
   await page.locator('input[type="file"]').setInputFiles({
-    name: "private-document.pdf",
+    name,
     mimeType: "application/pdf",
     buffer: Buffer.from(await document.save()),
   });
+};
+
+const addPdf = async (page: Page) => {
+  await choosePdf(page);
   await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
 };
+
+test("Home carries an extensionless PDF into a tool without exposing its name in history", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
+  await choosePdf(page, "private-document");
+  await expect(page.getByRole("status")).toHaveText("private-document");
+  await expect(page.getByRole("link", { name: "Open Images to PDF" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Open Merge PDFs" }).click();
+  await expect(page).toHaveURL(/\/merge\/$/);
+  await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain(
+    "private-document",
+  );
+});
+
+test("Home keeps the selection and route when Personal seal rejects a file", async ({ page }) => {
+  await page.goto("./");
+  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
+  await page.getByLabel("Choose a PDF file").setInputFiles({
+    name: "empty.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.alloc(0),
+  });
+  await page.getByRole("link", { name: "Open Personal seal" }).click();
+  await expect(page.getByRole("alert")).toContainText("Choose a nonempty PDF");
+  await expect(page.getByRole("status")).toHaveText("empty.pdf");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
+  await page.getByRole("button", { name: "Remove PDF", exact: true }).click();
+  await choosePdf(page);
+  await navigateToTool(page, "Personal seal");
+  await expect(page).toHaveURL(/\/seal\/$/);
+  await expect(page.getByText("private-document.pdf", { exact: false })).toBeVisible();
+});
+
+test("an unavailable PDF worker leaves the selected file on Home", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, "Worker", { value: undefined }));
+  await page.goto("./");
+  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
+  await choosePdf(page);
+  await page.getByRole("link", { name: "Open Merge PDFs" }).click();
+  await expect(page.getByRole("alert")).toContainText("cannot run the local PDF worker");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
+  await expect(page.getByRole("status")).toHaveText("private-document.pdf");
+});
+
+test("Home accepts a PDF drop and keeps it when an incompatible tool change is cancelled", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
+  const transfer = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(["%PDF-"], "dropped.pdf", { type: "application/pdf" }));
+    return data;
+  });
+  await page.getByText("Drop a PDF here").dispatchEvent("drop", { dataTransfer: transfer });
+  await transfer.dispose();
+  await navigateToTool(page, "Images to PDF");
+  await page.getByRole("button", { name: "Keep working" }).click();
+  await expect(page.getByRole("status")).toHaveText("dropped.pdf");
+  await page.getByRole("button", { name: "Remove PDF", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Open Images to PDF" })).toBeVisible();
+});
 
 test("tool-first entry, bookmarks and local disclosures are truthful and base-aware", async ({
   page,
@@ -19,7 +88,7 @@ test("tool-first entry, bookmarks and local disclosures are truthful and base-aw
 }) => {
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
-  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
   await page.getByRole("link", { name: "Open Merge PDFs" }).click();
   await expect(page).toHaveURL(/\/merge\/$/);
   await expect(page.getByRole("heading", { name: "Merge PDFs", exact: true })).toBeFocused();
@@ -128,7 +197,6 @@ test("processing locks tool navigation and history until confirmed cancellation"
       body: "self.onmessage = () => { while (true) {} };",
     }),
   );
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   await openToolSidebar(page);
   await expect(page.getByRole("link", { name: "Home", exact: true })).toHaveAttribute(
@@ -152,7 +220,6 @@ test("downloaded results still require confirmation before leaving, while refres
 }) => {
   await page.goto("./#/merge");
   await addPdf(page);
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Your merged PDF is ready" })).toBeFocused();
   const downloaded = page.waitForEvent("download");

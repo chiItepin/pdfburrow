@@ -101,9 +101,6 @@ export const mergeDocuments = async (
   request: MergeRequest,
   progress: (value: PdfProgress) => void,
 ): Promise<PdfOutput> => {
-  if (!request.acknowledged) {
-    throw new PdfError("invalid", "Acknowledge the PDF preservation limitations before merging.");
-  }
   const limits = request.limits ?? {};
   validateInputLimits(request.inputs, limits);
   const firstInput = request.inputs[0];

@@ -39,7 +39,7 @@ for (const [name, mutate] of Object.entries(corruptions)) {
     await assert.rejects(inspectPdf(input), /page tree is invalid/);
     const valid = await fixture(() => {});
     await assert.rejects(
-      mergeDocuments({ inputs: [valid, input], acknowledged: true }, () => {}),
+      mergeDocuments({ inputs: [valid, input] }, () => {}),
       /page-tree\.pdf: The PDF page tree is invalid/,
     );
   });
@@ -66,7 +66,7 @@ test("nested page trees retain inherited geometry, rotation and resources", asyn
     root.Kids().set(0, branchRef);
   });
   assert.equal((await inspectPdf(input)).pageCount, 2);
-  const result = await mergeDocuments({ inputs: [input], acknowledged: true }, () => {});
+  const result = await mergeDocuments({ inputs: [input] }, () => {});
   const output = await PDFDocument.load(await result.blob.arrayBuffer());
   assert.equal(output.getPageCount(), 2);
   assert.deepEqual(

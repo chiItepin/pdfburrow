@@ -72,7 +72,7 @@ export const SplitWorkspace = ({
                   );
                   return;
                 }
-                workspace.addFiles(files);
+                workspace.addFiles(files, tool);
               }}
             >
               <p className="mt-3 text-sm text-muted-foreground">

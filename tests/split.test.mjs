@@ -99,7 +99,7 @@ test("all agreed selection examples predict and generate exact pages, names, box
     const plan = planSplit(input.name, 10, selection);
     assert.equal(plan.outputCount, expected.length);
     assert.equal(plan.totalPages, expected.flat().length);
-    const outputs = await splitDocuments({ input, selection, acknowledged: true }, () => {});
+    const outputs = await splitDocuments({ input, selection }, () => {});
     assert.equal(outputs.length, plan.outputCount);
     for (const [index, output] of outputs.entries()) {
       const planned = plan.outputAt(index);
@@ -158,7 +158,7 @@ test("one-page sources generate exactly one PDF in every mode", async () => {
   ]) {
     const plan = planSplit(input.name, 1, selection);
     assert.equal(plan.outputCount, 1);
-    const outputs = await splitDocuments({ input, selection, acknowledged: true }, () => {});
+    const outputs = await splitDocuments({ input, selection }, () => {});
     assert.equal(outputs.length, 1);
     assert.equal((await PDFDocument.load(await outputs[0].blob.arrayBuffer())).getPageCount(), 1);
   }
@@ -198,7 +198,7 @@ test("invalid, incomplete, reversed and duplicate selected requests reject inste
   for (const selection of bad) {
     assert.throws(() => planSplit("report.pdf", 10, selection), { code: "invalid" });
     await assert.rejects(
-      splitDocuments({ input, selection, acknowledged: true }, () => {}),
+      splitDocuments({ input, selection }, () => {}),
       { code: "invalid" },
     );
   }
@@ -298,7 +298,7 @@ test("predicted filenames survive retention and ZIP packaging for sanitized sour
         { length: plan.outputCount },
         (_, index) => plan.outputAt(index).filename,
       );
-      const outputs = await splitDocuments({ input, selection, acknowledged: true }, () => {});
+      const outputs = await splitDocuments({ input, selection }, () => {});
       assert.deepEqual(
         outputs.map((output) => output.suggestedFilename),
         predicted,
@@ -338,7 +338,7 @@ test("removal requires a kept page and enforces limits on the retained output", 
   const input = await fixture(2);
   const original = new Uint8Array(await input.blob.arrayBuffer());
   const selection = { mode: "remove", pages: [1] };
-  const request = { input, selection, acknowledged: true };
+  const request = { input, selection };
   const plan = planSplit(input.name, 2, selection, { totalPages: 1, outputCount: 1 });
   assert.equal(plan.outputCount, 1);
   assert.equal(plan.totalPages, 1);
@@ -364,10 +364,6 @@ test("removal requires a kept page and enforces limits on the retained output", 
       { code: "limit" },
     );
   }
-  await assert.rejects(
-    splitDocuments({ ...request, acknowledged: false }, () => {}),
-    /Acknowledge/,
-  );
   assert.throws(
     () => planSplit(input.name, 1, { mode: "remove", pages: [1] }),
     /Keep at least one page/,
@@ -380,7 +376,7 @@ test("actual numbered PDFs and ZIP entries expand beyond 999 without collisions"
     Array.from({ length: 1001 }, () => [1, 1]),
     false,
   );
-  const outputs = await splitDocuments({ input, selection, acknowledged: true }, () => {});
+  const outputs = await splitDocuments({ input, selection }, () => {});
   assert.equal(outputs.length, 1001);
   assert.equal(outputs[0].suggestedFilename, "document-split-001.pdf");
   assert.equal(outputs[1000].suggestedFilename, "document-split-1001.pdf");
@@ -410,10 +406,7 @@ test("split page limits count selected output pages rather than the whole source
   };
   for (const selection of [selected([100]), ranges([[100, 100]]), ranges([[100, 100]], false)]) {
     assert.equal(planSplit(input.name, 100, selection, limits).totalPages, 1);
-    const outputs = await splitDocuments(
-      { input, selection, acknowledged: true, limits },
-      () => {},
-    );
+    const outputs = await splitDocuments({ input, selection, limits }, () => {});
     assert.equal(outputs.length, 1);
     const output = await PDFDocument.load(await outputs[0].blob.arrayBuffer());
     assert.equal(output.getPageCount(), 1);
@@ -437,7 +430,7 @@ test("split page limits count selected output pages rather than the whole source
     { mode: "every" },
   ]) {
     await assert.rejects(
-      splitDocuments({ input, selection, acknowledged: true, limits }, () => {}),
+      splitDocuments({ input, selection, limits }, () => {}),
       { code: "limit", message: /Selected pages/ },
     );
   }
@@ -451,7 +444,6 @@ test("split page limits count selected output pages rather than the whole source
         {
           input,
           selection: selected([100]),
-          acknowledged: true,
           limits: { ...limits, ...sourceLimits },
         },
         () => {},
@@ -461,13 +453,9 @@ test("split page limits count selected output pages rather than the whole source
   }
 });
 
-test("source support, acknowledgement and calibrated resource limits remain enforced", async () => {
+test("source support and calibrated resource limits remain enforced", async () => {
   const input = await fixture(2);
-  const request = { input, selection: { mode: "every" }, acknowledged: true };
-  await assert.rejects(
-    splitDocuments({ ...request, acknowledged: false }, () => {}),
-    /Acknowledge/,
-  );
+  const request = { input, selection: { mode: "every" } };
   await assert.rejects(
     splitDocuments({ ...request, input: undefined }, () => {}),
     /source PDF/,

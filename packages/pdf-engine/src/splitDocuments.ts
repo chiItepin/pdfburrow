@@ -11,12 +11,6 @@ export const splitDocuments = async (
   request: SplitRequest,
   progress: (value: PdfProgress) => void,
 ): Promise<readonly PdfOutput[]> => {
-  if (!request.acknowledged) {
-    throw new PdfError(
-      "invalid",
-      "Acknowledge the PDF preservation limitations before generating.",
-    );
-  }
   if (!request.input || !(request.input.blob instanceof Blob)) {
     throw new PdfError("invalid", "Add one source PDF.");
   }

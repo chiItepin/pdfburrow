@@ -3,6 +3,7 @@ import { useFocusAfterCommit } from "@repo/core-ui";
 import { createSealSession } from "./sealSession";
 import { useHydrated } from "../workspace/useHydrated";
 import { useBeforeUnload } from "../workspace/useBeforeUnload";
+import type { HandoffResult } from "../workspace/types";
 
 export const usePersonalSeal = () => {
   const [session] = useState(createSealSession);
@@ -78,6 +79,28 @@ export const usePersonalSeal = () => {
       }
     }
   };
+  const receive = (kind: "pdf" | "key" | "proof", file: File): HandoffResult => {
+    if (!capable || active.current) {
+      return {
+        accepted: false,
+        message: capable
+          ? "Wait for the current operation to finish."
+          : "Personal seal requires Web Crypto in a secure browser context.",
+      };
+    }
+    try {
+      session.select(kind, file);
+    } catch (cause) {
+      return {
+        accepted: false,
+        message: cause instanceof Error ? cause.message : "The selected file could not be opened.",
+      };
+    }
+    setError("");
+    setNotice("");
+    setState(session.snapshot());
+    return { accepted: true };
+  };
   return {
     ...state,
     mode,
@@ -106,17 +129,12 @@ export const usePersonalSeal = () => {
       session.clearVerification();
       setState(session.snapshot());
     },
+    receivePdf: (file: File) => receive("pdf", file),
     select: (kind: "pdf" | "key" | "proof", file: File) => {
-      if (active.current) {
-        return;
-      }
-      setError("");
-      setNotice("");
-      try {
-        session.select(kind, file);
-        setState(session.snapshot());
-      } catch (cause) {
-        reportError(cause);
+      const result = receive(kind, file);
+      if (!result.accepted) {
+        setNotice("");
+        reportError(new Error(result.message));
       }
     },
     createKey: () => {

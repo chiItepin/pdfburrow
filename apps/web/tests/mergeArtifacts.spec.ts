@@ -28,9 +28,8 @@ test("download preserves every page's embedded text, pixels, boxes and rotation 
   await expect(
     page.locator("[data-workspace-content]").getByRole("listitem").first(),
   ).toContainText("Document features detected");
-  await expect(page.getByRole("button", { name: "Merge PDFs", exact: true })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Merge PDFs", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "Move scan.pdf up" }).click();
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Your merged PDF is ready" })).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
@@ -72,7 +71,7 @@ test("download preserves every page's embedded text, pixels, boxes and rotation 
   }
 });
 
-test("real encrypted and signed inputs cannot be acknowledged away, while valid inputs survive", async ({
+test("real encrypted and signed inputs block generation, while valid inputs survive", async ({
   page,
 }) => {
   const emptyPassword = await protectedPdf("encryptedEmpty.pdf");
@@ -100,7 +99,6 @@ test("real encrypted and signed inputs cannot be acknowledged away, while valid 
   await expect(page.getByText(/Encrypted PDFs are not supported/)).toHaveCount(2);
   await expect(page.getByText(/Digital signatures detected/)).toBeVisible();
   await expect(page.getByText(/page tree is invalid/)).toBeVisible();
-  await page.getByRole("checkbox").check();
   await expect(page.getByRole("button", { name: "Merge PDFs", exact: true })).toBeDisabled();
   for (const name of [
     emptyPassword.name,
@@ -110,9 +108,7 @@ test("real encrypted and signed inputs cannot be acknowledged away, while valid 
   ]) {
     await page.getByRole("button", { name: `Remove ${name}`, exact: true }).click();
   }
-  await expect(page.getByRole("checkbox")).not.toBeChecked();
   await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download PDF" }).click();

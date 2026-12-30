@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFocusAfterCommit } from "@repo/core-ui";
 import { createFileRegistry } from "./fileRegistry";
-import type { InputRow, MoveDirection } from "./types";
+import type { HandoffResult, InputRow, MoveDirection } from "./types";
 import { useValidation } from "./useValidation";
 import { draftResourceError, fileAdditionError } from "./resourcePolicy";
 
@@ -11,7 +11,6 @@ export const useInputDraft = (announce: (message: string) => void) => {
   const [files] = useState(createFileRegistry);
   const [inputs, setInputs] = useState<InputRow[]>([]);
   const [revision, setRevision] = useState(0);
-  const [acknowledged, setAcknowledged] = useState(false);
   const [windowIndex, setWindowIndex] = useState(0);
   const addButton = useRef<HTMLButtonElement>(null);
   const focusAfterCommit = useFocusAfterCommit();
@@ -30,26 +29,35 @@ export const useInputDraft = (announce: (message: string) => void) => {
 
   useEffect(() => () => files.releaseAll(), [files]);
 
-  const addFiles = (added: FileList | readonly File[], kind: InputRow["kind"] = "pdf") => {
+  const receive = (
+    added: FileList | readonly File[],
+    kind: InputRow["kind"],
+    mode: "append" | "replace",
+  ): HandoffResult => {
     const incoming = Array.from(added);
-    const error = fileAdditionError(files.usage(), incoming);
+    const error = fileAdditionError(
+      mode === "replace" ? { count: 0, bytes: 0 } : files.usage(),
+      incoming,
+    );
     if (error) {
-      announce(error);
-      return;
+      return { accepted: false, message: error };
     }
-    const rows = incoming.map((file): InputRow => {
-      const id = crypto.randomUUID();
+    if (!incoming.length) {
+      return { accepted: false, message: "Choose a file to add." };
+    }
+    const staged = incoming.map((file) => ({ file, id: crypto.randomUUID() }));
+    if (mode === "replace") {
+      resetDraft();
+    }
+    const rows = staged.map(({ file, id }): InputRow => {
       files.retain(id, file);
       return { id, name: file.name, size: file.size, kind, status: "pending" };
     });
-    if (!rows.length) {
-      return;
-    }
     setInputs((current) => [...current, ...rows]);
-    setAcknowledged(false);
     announce(
       `${rows.length} file${rows.length === 1 ? "" : "s"} added. Checking ${kind === "image" ? "images" : "PDFs"} locally.`,
     );
+    return { accepted: true };
   };
 
   const removeFile = (id: string) => {
@@ -58,7 +66,6 @@ export const useInputDraft = (announce: (message: string) => void) => {
     const next = remaining[Math.min(index, remaining.length - 1)];
     files.release(id);
     setInputs(remaining);
-    setAcknowledged(false);
     announce("File removed.");
     setWindowIndex(
       Math.floor(Math.max(0, Math.min(index, remaining.length - 1)) / visibleFileCount),
@@ -97,7 +104,6 @@ export const useInputDraft = (announce: (message: string) => void) => {
   const resetDraft = () => {
     files.releaseAll();
     setInputs([]);
-    setAcknowledged(false);
     setWindowIndex(0);
     setRevision((current) => current + 1);
   };
@@ -106,8 +112,6 @@ export const useInputDraft = (announce: (message: string) => void) => {
     inputs,
     revision,
     files,
-    acknowledged,
-    setAcknowledged,
     ready,
     resourceError,
     pageCount,
@@ -118,7 +122,13 @@ export const useInputDraft = (announce: (message: string) => void) => {
     setWindowIndex,
     validationId,
     addButton,
-    addFiles,
+    addFiles: (added: FileList | readonly File[], kind: InputRow["kind"]) => {
+      const result = receive(added, kind, "append");
+      if (!result.accepted) {
+        announce(result.message);
+      }
+    },
+    replaceFile: (file: File, kind: InputRow["kind"]) => receive([file], kind, "replace"),
     removeFile,
     moveFile,
     retryValidation,

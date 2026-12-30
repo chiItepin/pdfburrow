@@ -1,5 +1,4 @@
 import { Button } from "@repo/core-ui";
-import { PreservationNotice } from "../workspace/PreservationNotice";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 import type { useSplitSettings } from "./useSplitSettings";
 import { OutputPrediction } from "./OutputPrediction";
@@ -19,7 +18,7 @@ export const SplitActions = ({
 }) => {
   const { draft, execution, capable, focus } = workspace;
   const { jobError } = focus;
-  const { job, locked, editable } = execution;
+  const { job, locked } = execution;
   return (
     <section className="tool-actions" aria-label={removing ? "Removal output" : "Split output"}>
       {removing && draft.ready && (
@@ -30,19 +29,11 @@ export const SplitActions = ({
         </p>
       )}
       {settings.plan && <OutputPrediction plan={settings.plan} />}
-      {draft.inputs[0] && (
-        <PreservationNotice
-          action="generate"
-          disabled={!editable}
-          acknowledged={draft.acknowledged}
-          onAcknowledge={draft.setAcknowledged}
-        />
-      )}
       {job.phase !== "complete" && (
         <div className="mt-4 flex flex-wrap gap-3">
           <Button
             size="lg"
-            disabled={!draft.ready || !settings.plan || !draft.acknowledged || locked || !capable}
+            disabled={!draft.ready || !settings.plan || locked || !capable}
             onClick={generate}
           >
             {job.phase === "error"

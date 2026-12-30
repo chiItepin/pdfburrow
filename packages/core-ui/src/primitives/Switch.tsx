@@ -13,7 +13,7 @@ export const Switch = ({ className, ...props }: ComponentProps<typeof SwitchPrim
   >
     <SwitchPrimitive.Thumb
       data-slot="switch-thumb"
-      className="pointer-events-none block size-4 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none data-[state=checked]:translate-x-4.5 data-[state=unchecked]:translate-x-0.5"
+      className="pointer-events-none block size-4 rounded-full bg-background shadow-sm transition-transform motion-reduce:transition-none data-[state=checked]:translate-x-4.5 data-[state=unchecked]:translate-x-0.5"
     />
   </SwitchPrimitive.Root>
 );

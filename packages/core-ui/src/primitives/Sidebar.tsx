@@ -79,7 +79,7 @@ export const Sidebar = ({
       className={cn("hidden w-60 shrink-0 text-sidebar-foreground md:block", className)}
       {...props}
     >
-      <div className="fixed inset-y-4 left-4 z-20 flex w-60 flex-col rounded-l-xl border-r bg-sidebar">
+      <div className="fixed inset-y-4 left-4 z-20 flex w-60 flex-col border-r bg-sidebar">
         {children}
       </div>
     </aside>

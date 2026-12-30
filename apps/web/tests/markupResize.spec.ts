@@ -100,7 +100,6 @@ test("visible size controls work by keyboard and resized highlights are preserve
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await bigger.click();
   expect(Number(await rectangle.getAttribute("width"))).toBeCloseTo(198, 3);
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Generate PDF", exact: true }).click();
   await expect(page.getByRole("button", { name: "Download PDF", exact: true })).toBeEnabled();
   const pending = page.waitForEvent("download");

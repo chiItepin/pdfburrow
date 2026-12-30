@@ -123,7 +123,7 @@ test("markup flattens all four types across rotated/cropped/UserUnit pages witho
       ),
     ];
   });
-  const output = await flattenMarkup({ input, objects, acknowledged: true }, fontBytes, () => {});
+  const output = await flattenMarkup({ input, objects }, fontBytes, () => {});
   assert.equal(output.suggestedFilename, "_contract-marked.pdf");
   const source = await PDFDocument.load(await input.blob.arrayBuffer());
   const saved = await PDFDocument.load(await output.blob.arrayBuffer());
@@ -220,7 +220,7 @@ test("note wrapping and rendered PDF widths use plain glyph advances for kerning
       text: layout.text,
     };
   });
-  const output = await flattenMarkup({ input, objects, acknowledged: true }, fontBytes, () => {});
+  const output = await flattenMarkup({ input, objects }, fontBytes, () => {});
   const pages = await inspectArtifact(new Uint8Array(await output.blob.arrayBuffer()));
   for (const [index, page] of pages.entries()) {
     const items = page.textItems.filter((item) => item.text === texts[index]);
@@ -241,7 +241,7 @@ test("annotation rejection is markup-only and empty arrays remain supported", as
   assert.equal((await inspectPdf(input)).pageCount, 12);
   await assert.rejects(inspectMarkupPdf(input), /annotations or links/);
   await assert.rejects(
-    flattenMarkup({ input, objects: [], acknowledged: true }, fontBytes, () => {}),
+    flattenMarkup({ input, objects: [] }, fontBytes, () => {}),
     /annotations or links/,
   );
   assert.equal(
@@ -269,21 +269,11 @@ test("notes normalize, wrap and reject unsupported glyphs, overflow and invalid 
     { id: "bad", page: 99, kind: "highlight", x: 0, y: 0, width: 10, height: 10 },
     { id: "bad", page: 1, kind: "note", x: 0, y: 0, width: 40, height: 10, text: "too much text" },
   ]) {
-    await assert.rejects(
-      flattenMarkup({ input, objects: [object], acknowledged: true }, fontBytes, () => {}),
-    );
+    await assert.rejects(flattenMarkup({ input, objects: [object] }, fontBytes, () => {}));
   }
-  await assert.rejects(
-    flattenMarkup({ input, objects: [], acknowledged: false }, fontBytes, () => {}),
-    /Acknowledge/,
-  );
   await assert.rejects(inspectMarkupPdf(input, { sourcePages: 1 }), /page count/i);
   await assert.rejects(
-    flattenMarkup(
-      { input, objects: [], acknowledged: true, limits: { outputBytes: 1 } },
-      fontBytes,
-      () => {},
-    ),
+    flattenMarkup({ input, objects: [], limits: { outputBytes: 1 } }, fontBytes, () => {}),
     /Output bytes/,
   );
   const drawn = strokeObject(

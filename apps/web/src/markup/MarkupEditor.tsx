@@ -74,7 +74,7 @@ export const MarkupEditor = ({
     history.select(null);
   };
   const generate = () => {
-    if (busy || !execution.editable || !draft.acknowledged) {
+    if (busy || !execution.editable) {
       return;
     }
     void execution.start(async (options) => {
@@ -83,7 +83,6 @@ export const MarkupEditor = ({
         {
           input: { id: draft.inputs[0]?.id ?? "", name: file.name, blob: file },
           objects: history.objects,
-          acknowledged: draft.acknowledged,
           limits: pdfLimits,
         },
         options,
@@ -123,7 +122,6 @@ export const MarkupEditor = ({
         canUndo={history.canUndo}
         canRedo={history.canRedo}
         hasSelection={Boolean(selected)}
-        canGenerate={draft.acknowledged && execution.editable}
         canDownload={execution.job.phase === "complete"}
         canNote={Boolean(fontBytes)}
         onTool={setTool}

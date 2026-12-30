@@ -101,7 +101,6 @@ test("preview failures, cancellation and worker failure retain selection for ret
       body: "self.onmessage = () => { while (true) {} };",
     }),
   );
-  await page.getByRole("checkbox", { name: /I understand these limitations/ }).check();
   await page.getByRole("button", { name: "Remove pages", exact: true }).click();
   await expect(first).toBeDisabled();
   await expect(page.getByRole("button", { name: "Retry preview of page 1" })).toBeDisabled();

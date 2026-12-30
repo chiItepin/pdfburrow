@@ -10,24 +10,10 @@ export const MarkupOutput = ({
   busy: boolean;
   onGenerate: () => void;
 }) => {
-  const { execution, draft } = workspace;
+  const { execution } = workspace;
   const { resultHeading, jobError } = workspace.focus;
   return (
     <>
-      <label className="mt-6 flex items-start gap-3 text-sm">
-        <input
-          type="checkbox"
-          checked={draft.acknowledged}
-          disabled={!execution.editable || busy}
-          onChange={(event) => draft.setAcknowledged(event.target.checked)}
-          className="mt-1 size-4 shrink-0 accent-primary"
-        />
-        <span>
-          I understand: markup is baked into page content. Reopening won't restore editable objects.
-          This is not a lossless copy or a digital signature; bookmarks, metadata, accessibility and
-          PDF/A guarantees may change.
-        </span>
-      </label>
       <div className="mt-4 flex flex-wrap gap-3">
         {execution.job.phase === "complete" ? (
           <>
@@ -39,10 +25,7 @@ export const MarkupOutput = ({
             </Button>
           </>
         ) : (
-          <Button
-            disabled={!draft.acknowledged || busy || !execution.editable}
-            onClick={onGenerate}
-          >
+          <Button disabled={busy || !execution.editable} onClick={onGenerate}>
             {execution.job.phase === "error" ? "Retry generation" : "Generate PDF"}
           </Button>
         )}

@@ -66,7 +66,6 @@ test("React development builds load local workers and produce a downloadable PDF
   });
   await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
   await expect(page.getByRole("img", { name: "First page of development.pdf" })).toBeVisible();
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Your merged PDF is ready" })).toBeVisible();
   const downloaded = page.waitForEvent("download");

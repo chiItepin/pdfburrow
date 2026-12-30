@@ -17,7 +17,6 @@ const inputFor = async (document) => ({
 });
 const requestFor = (input, info) => ({
   input,
-  acknowledged: true,
   flatten: false,
   values: info.fields.map(({ name, value }) => ({ name, value })),
 });
@@ -64,15 +63,9 @@ test("preview preparation, merge, extract, remove and filling retain the same vi
   const request = requestFor(input, info);
   const outputs = [
     await preparePdfCopy(input),
-    await mergeDocuments({ inputs: [input], acknowledged: true }, () => {}),
-    ...(await splitDocuments(
-      { input, selection: { mode: "selected", pages: [1, 2] }, acknowledged: true },
-      () => {},
-    )),
-    ...(await splitDocuments(
-      { input, selection: { mode: "remove", pages: [2] }, acknowledged: true },
-      () => {},
-    )),
+    await mergeDocuments({ inputs: [input] }, () => {}),
+    ...(await splitDocuments({ input, selection: { mode: "selected", pages: [1, 2] } }, () => {})),
+    ...(await splitDocuments({ input, selection: { mode: "remove", pages: [2] } }, () => {})),
     await fillPdfForm(request, () => {}),
   ];
   for (const [index, output] of outputs.entries()) {
@@ -206,14 +199,11 @@ test("optional-tag tolerance never permits missing page content or font resource
       await assert.rejects(inspect(input), /required.*(missing|invalid)/i);
     }
     await assert.rejects(
-      mergeDocuments({ inputs: [input], acknowledged: true }, () => {}),
+      mergeDocuments({ inputs: [input] }, () => {}),
       /required.*missing/i,
     );
     await assert.rejects(
-      splitDocuments(
-        { input, selection: { mode: "selected", pages: [1] }, acknowledged: true },
-        () => {},
-      ),
+      splitDocuments({ input, selection: { mode: "selected", pages: [1] } }, () => {}),
       /required.*missing/i,
     );
   }
