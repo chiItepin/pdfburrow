@@ -260,6 +260,7 @@ export const useDocumentSession = (
         (job.phase === "error" ? job.message : "") ||
         (input?.status === "error" ? input.message : draft.resourceError),
       checking: input?.status === "pending",
+      warnings: input?.status === "ready" ? input.info.warnings : [],
       retry: input?.status === "error" ? () => draft.retryValidation(input.id) : null,
       preview: view,
     },

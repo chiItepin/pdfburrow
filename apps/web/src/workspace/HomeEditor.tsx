@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Button,
   ConfirmDiscard,
@@ -61,6 +61,13 @@ export const HomeEditor = ({
   const { preview, locked, undoCount, canRedo, action, choose, error: problem } = editor;
   const selecting = action === "remove" || action === "selected";
   const [closing, close] = useState(false);
+  const undo = useRef<HTMLButtonElement>(null);
+  const triggers = useRef<HTMLDivElement>(null);
+  const warnings = editor.warnings.map((warning) => (
+    <p key={warning} className="mb-2 text-sm">
+      {warning}
+    </p>
+  ));
   return (
     <section className="@container py-6" aria-labelledby="home-heading">
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -86,6 +93,7 @@ export const HomeEditor = ({
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-1 border-y py-2">
         <Button
+          ref={undo}
           variant="ghost"
           size="icon"
           aria-label="Undo"
@@ -126,6 +134,7 @@ export const HomeEditor = ({
           Download
         </Button>
       </div>
+      {warnings}
       {problem && !action && (
         <p role="alert" className="mb-4 text-sm text-destructive">
           {problem}
@@ -135,7 +144,10 @@ export const HomeEditor = ({
         <aside className="contents @2xl:order-last @2xl:block @2xl:space-y-3">
           <h3 className="hidden text-xl @2xl:block">Edit document</h3>
           {preview && (
-            <div className="grid grid-cols-3 gap-1 @2xl:grid-cols-1 @2xl:border-b @2xl:pb-3">
+            <div
+              ref={triggers}
+              className="grid grid-cols-3 gap-1 @2xl:grid-cols-1 @2xl:border-b @2xl:pb-3"
+            >
               {actions.map(({ id, label, icon: Icon, description }) => (
                 <Dialog
                   key={id}
@@ -157,13 +169,23 @@ export const HomeEditor = ({
                       {label}
                     </Button>
                   </DialogTrigger>
-                  <DialogContent showCloseButton={!locked}>
+                  <DialogContent
+                    showCloseButton={!locked}
+                    onCloseAutoFocus={(event) => {
+                      // Applying a new version unmounts the triggers during validation.
+                      if (!triggers.current && undo.current) {
+                        event.preventDefault();
+                        undo.current.focus();
+                      }
+                    }}
+                  >
                     <div className="space-y-1 pr-8">
                       <DialogTitle className="text-xl font-semibold">{label}</DialogTitle>
                       <DialogDescription className="text-sm text-muted-foreground">
                         {description}
                       </DialogDescription>
                     </div>
+                    {warnings}
                     {problem && (
                       <p role="alert" className="text-sm text-destructive">
                         {problem}

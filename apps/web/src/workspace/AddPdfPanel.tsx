@@ -1,5 +1,12 @@
 import { useRef, useState } from "react";
-import { Button, DialogFooter, Input, NativeSelect, NativeSelectOption } from "@repo/core-ui";
+import {
+  Button,
+  DialogFooter,
+  Input,
+  NativeSelect,
+  NativeSelectOption,
+  useFocusAfterCommit,
+} from "@repo/core-ui";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { fileAdditionError } from "./resourcePolicy";
 
@@ -17,6 +24,8 @@ export const AddPdfPanel = ({
   cancel: () => void;
 }) => {
   const picker = useRef<HTMLInputElement>(null);
+  const chooseButton = useRef<HTMLButtonElement>(null);
+  const focusAfterCommit = useFocusAfterCommit();
   const files = useRef(new Map<string, File>());
   const [items, setItems] = useState<{ id: string; name: string; size: number }[]>([]);
   const [position, setPosition] = useState(pageCount);
@@ -61,7 +70,12 @@ export const AddPdfPanel = ({
           currentTarget.value = "";
         }}
       />
-      <Button variant="outline" className="w-full" onClick={() => picker.current?.click()}>
+      <Button
+        ref={chooseButton}
+        variant="outline"
+        className="w-full"
+        onClick={() => picker.current?.click()}
+      >
         Choose PDFs
       </Button>
       {error && <p role="alert">{error}</p>}
@@ -96,13 +110,20 @@ export const AddPdfPanel = ({
                     <ArrowDown />
                   </Button>
                   <Button
+                    id={`remove-added-${id}`}
                     size="icon-sm"
                     variant="ghost"
                     aria-label={`Remove ${name}`}
                     onClick={() => {
+                      const next = items[i + 1] ?? items[i - 1];
                       files.current.delete(id);
                       setItems(items.filter((item) => item.id !== id));
                       setError("");
+                      focusAfterCommit(() =>
+                        next
+                          ? document.getElementById(`remove-added-${next.id}`)
+                          : chooseButton.current,
+                      );
                     }}
                   >
                     <X />

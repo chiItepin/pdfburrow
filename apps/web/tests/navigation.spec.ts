@@ -88,9 +88,12 @@ test("Home chains page edits and a tool result without intermediate downloads", 
   await expect(page.getByRole("img", { name: "Preview of page 1" })).toBeVisible();
   await button("Zoom in").click();
   await button("Page 2").click();
+  const warning = "Source metadata is not guaranteed to be preserved.";
+  await expect(page.getByText(warning, { exact: true })).toBeVisible();
   const previewUrl = await page.getByRole("img", { name: "Preview of page 2" }).getAttribute("src");
   await button("Remove pages").click();
   const removal = page.getByRole("dialog", { name: "Remove pages" });
+  await expect(removal.getByText(warning, { exact: true })).toBeVisible();
   await expect(removal.getByRole("img", { name: "Preview of page 2" })).toHaveAttribute(
     "src",
     previewUrl!,
@@ -101,6 +104,7 @@ test("Home chains page edits and a tool result without intermediate downloads", 
   await button("Apply").click();
   await expect(page.getByText("Page 2 of 2")).toBeVisible();
   await expect(button("Fit page")).toHaveText("150%");
+  await expect(button("Undo")).toBeFocused();
   await button("Undo").click();
   await expect(page.getByText("Page 2 of 3")).toBeVisible();
   await button("Redo").click();
@@ -159,6 +163,13 @@ test("Home inserts reordered files and protects the last page during multi-page 
   await button("Add PDF").click();
   const dialog = page.getByRole("dialog", { name: "Add PDF" });
   await expect(dialog).toBeVisible();
+  await page
+    .getByLabel("Choose PDFs to add")
+    .setInputFiles([await pdf("a.pdf", [320]), await pdf("b.pdf", [330])]);
+  await button("Remove a.pdf").press("Enter");
+  await expect(button("Remove b.pdf")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(button("Choose PDFs")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
   await expect(button("Add PDF")).toBeFocused();
