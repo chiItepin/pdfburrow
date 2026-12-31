@@ -36,7 +36,7 @@ test("Home chains page edits and a tool result without intermediate downloads", 
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await expect(page.getByRole("img", { name: "Preview of page 1" })).toBeVisible();
   await button("Page 2").click();
-  await button("Remove page").click();
+  await button("Remove pages").click();
   await button("Apply").click();
   await expect(page.getByText("Page 2 of 2")).toBeVisible();
   await button("Undo").click();
@@ -45,15 +45,19 @@ test("Home chains page edits and a tool result without intermediate downloads", 
   await expect(page.getByText("Page 2 of 2")).toBeVisible();
   const appendix = await PDFDocument.create();
   appendix.addPage([340, 400]);
-  await page.getByLabel("Choose PDF to append").setInputFiles({
+  await button("Add PDF").click();
+  await page.getByLabel("Choose PDFs to add").setInputFiles({
     name: "appendix.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from(await appendix.save()),
   });
+  await button("Apply").click();
   await expect(page.getByText("Page 3 of 3")).toBeVisible();
-  await page.getByRole("link", { name: "Open Split / Extract" }).click();
-  await page.getByRole("checkbox", { name: "Page 2", exact: true }).check();
-  await page.getByRole("checkbox", { name: "Page 3", exact: true }).check();
+  await button("Extract pages").click();
+  await button("Page 2").click();
+  await button("More split options").click();
+  await expect(page.getByRole("checkbox", { name: "Page 2", exact: true })).toBeChecked();
+  await expect(page.getByRole("checkbox", { name: "Page 3", exact: true })).toBeChecked();
   await generateSplit(page);
   await button("Continue editing").click();
   await expect(page.getByText("Page 1 of 2")).toBeVisible();
@@ -64,13 +68,55 @@ test("Home chains page edits and a tool result without intermediate downloads", 
   ).toEqual([330, 340]);
   await button("Reset").click();
   await expect(page.getByText("Page 1 of 3")).toBeVisible();
-  await button("Extract page").click();
+  await button("Extract pages").click();
   await button("Apply").click();
   await expect(page.getByText("Page 1 of 1")).toBeVisible();
   await expect(button("Redo")).toBeDisabled();
-  await expect(button("Remove page")).toBeDisabled();
+  await expect(button("Remove pages")).toBeDisabled();
   await expect(button("Download")).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("Home inserts reordered files and protects the last page during multi-page removal", async ({
+  page,
+}) => {
+  await page.goto("./");
+  const pdf = async (name: string, widths: number[]) => {
+    const doc = await PDFDocument.create();
+    for (const width of widths) {
+      doc.addPage([width, 400]);
+    }
+    return { name, mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) };
+  };
+  await page.getByLabel("Choose a PDF file").setInputFiles(await pdf("main.pdf", [300, 310]));
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("Add PDF").click();
+  await expect(
+    page
+      .locator("[data-workspace-content]")
+      .getByRole("link", { name: /Merge PDFs|Split|Remove pages/ }),
+  ).toHaveCount(0);
+  await page
+    .getByLabel("Choose PDFs to add")
+    .setInputFiles([await pdf("a.pdf", [320]), await pdf("b.pdf", [330, 340])]);
+  await button("Move b.pdf earlier").click();
+  await page.getByLabel("Insert PDFs").selectOption("1");
+  await button("Apply").click();
+  await expect(page.getByText("Page 2 of 5")).toBeVisible();
+  const widths = async () =>
+    (await PDFDocument.load((await downloadSplit(page, "Download")).bytes))
+      .getPages()
+      .map((item) => item.getWidth());
+  expect(await widths()).toEqual([300, 330, 340, 320, 310]);
+  await button("Remove pages").click();
+  for (const number of [1, 3, 4, 5]) {
+    await button(`Page ${number}`).click();
+  }
+  await expect(button("Apply")).toBeDisabled();
+  await button("Page 4").click();
+  await button("Apply").click();
+  await expect(page.getByText("Page 1 of 1")).toBeVisible();
+  expect(await widths()).toEqual([320]);
 });
 
 test("the sidebar carries a finished Home result directly into the next PDF tool", async ({
@@ -97,7 +143,7 @@ test("the sidebar carries a finished Home result directly into the next PDF tool
 test("leaving an unfinished tool restores the last applied Home document", async ({ page }) => {
   await page.goto("./");
   await choosePdf(page);
-  await page.getByRole("link", { name: "Open Merge PDFs" }).click();
+  await navigateToTool(page, "Merge PDFs");
   await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
   await page.goBack();
   await page.getByRole("button", { name: "Discard", exact: true }).click();
@@ -113,7 +159,7 @@ test("Home carries an extensionless PDF into a tool without exposing its name in
   await choosePdf(page, "private-document");
   await expect(page.getByRole("status")).toHaveText("private-document");
   await expect(page.getByRole("link", { name: "Open Images to PDF" })).toHaveCount(0);
-  await page.getByRole("link", { name: "Open Merge PDFs" }).click();
+  await navigateToTool(page, "Merge PDFs");
   await expect(page).toHaveURL(/\/merge\/$/);
   await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
   expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain(
@@ -145,7 +191,7 @@ test("an unavailable PDF worker leaves the selected file on Home", async ({ page
   await page.goto("./");
   await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
   await choosePdf(page);
-  await page.getByRole("link", { name: "Open Merge PDFs" }).click();
+  await navigateToTool(page, "Merge PDFs");
   await expect(page.getByRole("alert")).toContainText("cannot run the local PDF worker");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
   await expect(page.getByRole("status")).toHaveText("private-document.pdf");

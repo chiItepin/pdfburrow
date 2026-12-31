@@ -18,7 +18,7 @@ export const HomeWorkspace = ({
 }: {
   home: ReturnType<typeof useHomePdf>["selection"];
   workspace: ReturnType<typeof useDocumentWorkspace>;
-  onNavigate: (route: ToolRoute) => void;
+  onNavigate: (route: ToolRoute, pages?: readonly number[]) => void;
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();

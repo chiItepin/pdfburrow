@@ -233,8 +233,11 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
   works for the visit and reports that the choice could not be saved.
   The initial inline script and React share `workspace/theme.ts`. Both use the
   active stylesheet's background for browser chrome, including before hydration.
-- On Home, choose or drop one PDF to preview it locally. Select a thumbnail to
-  remove a page or keep just that page, or append a PDF. Download the current
+- On Home, choose or drop one PDF to preview it locally. **Add PDF** inserts
+  one or more files in the order you choose, at the end or at a specific position.
+  **Extract pages** and **Remove pages** start with the current page. Toggle
+  thumbnails to change the selection. **More split options** carries the
+  selection into the full split tool. Download the current
   copy at any time. Undo and redo keep up to 20 versions within 50 MiB, retaining
   the original for Reset. Editing an earlier version clears later versions.
   Open a full PDF tool from the editor or sidebar for more options. Choose

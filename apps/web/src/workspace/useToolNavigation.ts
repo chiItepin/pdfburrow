@@ -39,6 +39,10 @@ export const useToolNavigation = (
   const [route, setRoute] = useState(() => initialRoute ?? readRoute(location, siteBasePath));
   const [confirmation, setConfirmation] = useState(false);
   const [notice, setNotice] = useState("");
+  const [splitSelection, setSplitSelection] = useState<{
+    id: string;
+    pages: readonly number[];
+  } | null>(null);
   if (hydrated !== wasHydrated) {
     setWasHydrated(hydrated);
     setRoute(readRoute(location, siteBasePath));
@@ -50,6 +54,9 @@ export const useToolNavigation = (
     controller.current = createNavigation({
       guard: () => latest.current,
       change: (next) => {
+        if (next !== "split") {
+          setSplitSelection(null);
+        }
         setRoute(next);
         setNotice("");
         requestAnimationFrame(() => heading.current?.focus());
@@ -90,13 +97,23 @@ export const useToolNavigation = (
     }
     return result;
   };
-  const navigate = (next: ToolRoute) => {
+  const navigate = (next: ToolRoute, pages?: readonly number[]) => {
     if (!home.name || next === route || next === "images" || next === "not-found") {
       controller.current?.request(next);
       return;
     }
     if (route === "home") {
-      handoff((file) => transfer(next, () => receive(file, next)));
+      handoff((file) =>
+        transfer(next, () => {
+          const input = workspace.draft.inputs[0];
+          if (next === "split" && pages && input && workspace.draft.ready) {
+            setSplitSelection({ id: input.id, pages });
+            workspace.execution.editDraft();
+            return { accepted: true };
+          }
+          return receive(file, next);
+        }),
+      );
       return;
     }
     const { job, downloads, onDemand } = workspace.execution;
@@ -139,6 +156,10 @@ export const useToolNavigation = (
     confirmation,
     notice,
     navigate,
+    splitPages:
+      splitSelection && splitSelection.id === workspace.draft.inputs[0]?.id
+        ? splitSelection.pages
+        : [],
     signForm,
     continueEditing: home.name && route !== "home" ? continueEditing : null,
     keep: () => {

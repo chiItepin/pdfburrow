@@ -34,6 +34,7 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
     home,
     locked,
     signForm,
+    splitPages,
     continueEditing,
   } = useToolNavigation(workspace, seal, initialRoute);
   return (
@@ -78,6 +79,7 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
                     <SplitWorkspace
                       key={`${route}-${workspace.draft.inputs[0]?.id ?? "empty"}`}
                       tool={route}
+                      initialPages={splitPages}
                       workspace={workspace}
                     />
                   ) : route === "images" ? (

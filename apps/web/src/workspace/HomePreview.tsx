@@ -1,5 +1,5 @@
 import { Button } from "@repo/core-ui";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { formPreviewSources, renderPdfPagePreview } from "./previewRenderers";
 import { pdfLimits } from "./resourcePolicy";
 import type { useInputDraft } from "./useInputDraft";
@@ -25,11 +25,15 @@ export const HomePreview = ({
   draft,
   page,
   onPage,
+  selected,
+  onToggle,
   locked,
 }: {
   draft: ReturnType<typeof useInputDraft>;
   page: number;
   onPage: (page: number) => void;
+  selected: readonly number[] | null;
+  onToggle: (page: number) => void;
   locked: boolean;
 }) => {
   const count = draft.pageCount;
@@ -100,16 +104,20 @@ export const HomePreview = ({
               variant="ghost"
               className="h-auto w-[18%] max-w-16 flex-col gap-1 border border-transparent p-1 text-xs aria-pressed:border-foreground aria-pressed:bg-muted"
               aria-label={`Page ${number}`}
-              aria-pressed={number === page}
+              aria-pressed={selected ? selected.includes(number) : number === page}
+              aria-current={number === page ? "page" : undefined}
               disabled={locked}
-              onClick={() => onPage(number)}
+              onClick={() => (selected ? onToggle(number) : onPage(number))}
             >
               <span className="flex aspect-[3/4] w-full items-center justify-center">
                 {thumb?.state === "ready" && (
                   <img src={thumb.url} alt="" className="max-h-full border" />
                 )}
               </span>
-              {number}
+              <span className="flex items-center gap-1">
+                {selected?.includes(number) && <Check aria-hidden="true" className="size-3" />}
+                {number}
+              </span>
             </Button>
           );
         })}

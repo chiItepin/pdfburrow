@@ -13,15 +13,30 @@ export const useHomeEdit = (
   const input = draft.inputs[0];
   const [current, setPage] = useState(1);
   const page = Math.min(current, draft.pageCount);
-  const [action, setAction] = useState<"remove" | "selected" | null>(null);
+  const [action, setAction] = useState<"add" | "remove" | "selected" | null>(null);
+  const [pages, setPages] = useState<number[]>([]);
   const [error, setError] = useState("");
+  const choose = (next: typeof action) => {
+    setAction(next);
+    setPages(next === "selected" || next === "remove" ? [page] : []);
+    setError("");
+    execution.editDraft();
+  };
+  const toggle = (number: number) => {
+    setPages((current) =>
+      current.includes(number)
+        ? current.filter((value) => value !== number)
+        : [...current, number].sort((a, b) => a - b),
+    );
+    setPage(number);
+  };
   const show = (version: number) => {
     setAction(null);
     setError("");
     home.show(version);
   };
-  const edit = async (append?: File) => {
-    if (!input || !draft.ready || locked || (!append && !action)) {
+  const edit = async (added: File[] = [], insertAfter = draft.pageCount) => {
+    if (!input || !draft.ready || locked || !action) {
       return;
     }
     const blob = draft.files.get(input.id);
@@ -29,7 +44,7 @@ export const useHomeEdit = (
       setError("The working PDF is unavailable. Reopen the original file.");
       return;
     }
-    const limit = append && fileAdditionError(draft.files.usage(), [append]);
+    const limit = fileAdditionError(draft.files.usage(), added);
     if (limit) {
       setError(limit);
       return;
@@ -38,17 +53,17 @@ export const useHomeEdit = (
     const source = { id: input.id, name: input.name, blob };
     const applied = await execution.start(
       async (options) => {
-        if (append) {
-          return mergeTask([source, { id: crypto.randomUUID(), name: append.name, blob: append }])(
-            options,
-          );
-        }
-        if (!action) {
-          throw new Error("Choose a page action.");
+        if (action === "add") {
+          const inputs = added.map((file) => ({
+            id: crypto.randomUUID(),
+            name: file.name,
+            blob: file,
+          }));
+          return mergeTask([source, ...inputs], insertAfter)(options);
         }
         const { splitPdf } = await import("@repo/pdf-engine/split");
         return splitPdf(
-          { input: source, selection: { mode: action, pages: [page] }, limits: pdfLimits },
+          { input: source, selection: { mode: action, pages }, limits: pdfLimits },
           options,
         );
       },
@@ -57,11 +72,11 @@ export const useHomeEdit = (
     if (applied) {
       setAction(null);
       setPage(
-        append
-          ? draft.pageCount + 1
+        action === "add"
+          ? insertAfter + 1
           : action === "selected"
             ? 1
-            : Math.min(page, draft.pageCount - 1),
+            : Math.min(pages[0] ?? page, draft.pageCount - pages.length),
       );
     }
   };
@@ -70,5 +85,5 @@ export const useHomeEdit = (
     error ||
     (job.phase === "error" ? job.message : "") ||
     (input?.status === "error" ? input.message : draft.resourceError);
-  return { page, setPage, show, edit, action, setAction, problem };
+  return { page, setPage, show, edit, action, choose, pages, toggle, problem };
 };

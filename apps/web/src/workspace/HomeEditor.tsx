@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
-import { Button, ConfirmDiscard, Input } from "@repo/core-ui";
+import { useState } from "react";
+import { Button, ConfirmDiscard } from "@repo/core-ui";
+import { AddPdfPanel } from "./AddPdfPanel";
 import {
   Download,
   FileMinus,
@@ -18,6 +19,12 @@ import { toolCatalog } from "./tools";
 import type { useDocumentWorkspace } from "./useDocumentWorkspace";
 import type { useHomePdf } from "./useHomePdf";
 
+const editorTools = [
+  { tool: toolCatalog.get("forms"), label: "Fill form" },
+  { tool: toolCatalog.get("markup"), label: "Sign & annotate" },
+  { tool: toolCatalog.get("seal"), label: "Personal seal" },
+];
+
 export const HomeEditor = ({
   home,
   workspace,
@@ -25,15 +32,19 @@ export const HomeEditor = ({
 }: {
   home: ReturnType<typeof useHomePdf>["selection"];
   workspace: ReturnType<typeof useDocumentWorkspace>;
-  onNavigate: (route: ToolRoute) => void;
+  onNavigate: (route: ToolRoute, pages?: readonly number[]) => void;
 }) => {
   const { draft, execution } = workspace;
   const { job, locked } = execution;
   const { index, last } = home.position;
   const input = draft.inputs[0];
-  const { page, setPage, show, edit, action, setAction, problem } = useHomeEdit(home, workspace);
+  const { page, setPage, show, edit, action, choose, pages, toggle, problem } = useHomeEdit(
+    home,
+    workspace,
+  );
+  const selecting = action === "remove" || action === "selected";
+  const removingAll = action === "remove" && pages.length === draft.pageCount;
   const [closing, close] = useState(false);
-  const picker = useRef<HTMLInputElement>(null);
   return (
     <section className="@container py-6" aria-labelledby="home-heading">
       <div className="mb-4 flex items-center justify-between gap-2">
@@ -107,67 +118,77 @@ export const HomeEditor = ({
       <div className="grid items-start gap-4 @2xl:grid-cols-[minmax(0,1fr)_14rem]">
         <aside className="contents @2xl:order-last @2xl:block @2xl:space-y-3">
           <h3 className="hidden text-xl @2xl:block">Edit document</h3>
-          {draft.ready && (
+          {draft.ready && input && (
             <div className="grid grid-cols-3 gap-1 @2xl:grid-cols-1 @2xl:border-b @2xl:pb-3">
               <Button
                 variant="ghost"
                 size="sm"
                 className="h-auto flex-col gap-1 text-xs has-[>svg]:px-1 @2xl:flex-row @2xl:justify-start @2xl:text-sm"
                 disabled={locked}
-                onClick={() => picker.current?.click()}
+                aria-pressed={action === "add"}
+                onClick={() => choose("add")}
               >
                 <FilePlus />
-                Append PDF
+                Add PDF
               </Button>
-              <Input
-                type="file"
-                accept=".pdf,application/pdf"
-                aria-label="Choose PDF to append"
-                className="hidden"
-                ref={picker}
-                disabled={locked}
-                onChange={({ currentTarget }) => {
-                  const file = currentTarget.files?.[0];
-                  currentTarget.value = "";
-                  if (file) {
-                    setAction(null);
-                    void edit(file);
-                  }
-                }}
-              />
               <Button
                 variant="ghost"
                 size="sm"
                 className="h-auto flex-col gap-1 text-xs has-[>svg]:px-1 @2xl:flex-row @2xl:justify-start @2xl:text-sm"
                 disabled={locked || draft.pageCount === 1}
-                onClick={() => setAction("selected")}
+                aria-pressed={action === "selected"}
+                onClick={() => choose("selected")}
               >
                 <Scissors />
-                Extract page
+                Extract pages
               </Button>
               <Button
                 variant="ghost"
                 size="sm"
                 className="h-auto flex-col gap-1 text-xs has-[>svg]:px-1 @2xl:flex-row @2xl:justify-start @2xl:text-sm"
                 disabled={locked || draft.pageCount === 1}
-                onClick={() => setAction("remove")}
+                aria-pressed={action === "remove"}
+                onClick={() => choose("remove")}
               >
                 <FileMinus />
-                Remove page
+                Remove pages
               </Button>
-              {action && !locked && (
+              {action === "add" && (
+                <AddPdfPanel
+                  pageCount={draft.pageCount}
+                  sourceBytes={input.size}
+                  locked={locked}
+                  apply={edit}
+                  cancel={() => choose(null)}
+                />
+              )}
+              {selecting && !locked && (
                 <div className="col-span-full space-y-2 rounded-lg border bg-muted/40 p-3 text-sm">
-                  <p>
-                    {action === "remove"
-                      ? `Remove page ${page} from this copy?`
-                      : `Keep only page ${page} in this copy?`}
+                  <p>Use the thumbnails to select pages.</p>
+                  <p aria-live="polite" className="max-h-24 overflow-auto">
+                    {action === "remove" ? "Remove" : "Keep only"}:{" "}
+                    {pages.join(", ") || "No pages selected"}
                   </p>
-                  <Button size="sm" onClick={() => void edit()}>
+                  {removingAll && <p>Keep at least one page.</p>}
+                  <Button
+                    size="sm"
+                    disabled={!pages.length || removingAll}
+                    onClick={() => void edit()}
+                  >
                     Apply
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setAction(null)}>
+                  <Button size="sm" variant="ghost" onClick={() => choose(null)}>
                     Cancel
                   </Button>
+                  {action === "selected" && (
+                    <Button
+                      className="block h-auto px-0 text-sm whitespace-normal"
+                      variant="link"
+                      onClick={() => onNavigate("split", pages)}
+                    >
+                      More split options
+                    </Button>
+                  )}
                 </div>
               )}
               {locked && (
@@ -185,9 +206,8 @@ export const HomeEditor = ({
               )}
             </div>
           )}
-          <div className="order-last grid grid-cols-2 gap-1 @2xl:grid-cols-1">
-            <h3 className="col-span-full mb-2 text-lg @2xl:hidden">More tools</h3>
-            {toolCatalog.forPdf().map((tool) => (
+          <div className="order-last grid gap-1 @2xl:grid-cols-1">
+            {editorTools.map(({ tool, label }) => (
               <Button
                 key={tool.route}
                 asChild
@@ -197,7 +217,7 @@ export const HomeEditor = ({
               >
                 <a
                   href={routePath(tool.route, siteBasePath)}
-                  aria-label={`Open ${tool.label}`}
+                  aria-label={`Open ${label}`}
                   aria-disabled={locked}
                   onClick={(event) => {
                     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -210,14 +230,22 @@ export const HomeEditor = ({
                   }}
                 >
                   <tool.icon />
-                  {tool.label}
+                  {label}
                 </a>
               </Button>
             ))}
           </div>
         </aside>
         {draft.ready && input ? (
-          <HomePreview key={input.id} draft={draft} locked={locked} page={page} onPage={setPage} />
+          <HomePreview
+            key={input.id}
+            draft={draft}
+            locked={locked}
+            page={page}
+            onPage={setPage}
+            selected={selecting ? pages : null}
+            onToggle={toggle}
+          />
         ) : (
           <div className="rounded-lg border bg-muted/50 p-8 text-center text-sm">
             {input?.status === "pending"
