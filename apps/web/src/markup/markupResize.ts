@@ -1,9 +1,28 @@
 import type { MarkupGeometry, MarkupObject, MarkupPoint } from "@repo/pdf-engine";
-import { resizeMarkup } from "@repo/pdf-engine/markup-layout";
+import { resizeMarkup, strokeObject } from "@repo/pdf-engine/markup-layout";
+
+export const centeredSignature = (
+  strokes: readonly (readonly MarkupPoint[])[],
+  page: number,
+  geometry: MarkupGeometry,
+) => {
+  const mark = strokeObject("signature", strokes, crypto.randomUUID(), page);
+  const scale = Math.min(
+    1,
+    (geometry.width * 0.6) / mark.width,
+    (geometry.height * 0.3) / mark.height,
+  );
+  const object = resizeMarkup(mark, mark.width * scale, mark.height * scale);
+  return {
+    ...object,
+    x: (geometry.width - object.width) / 2,
+    y: (geometry.height - object.height) / 2,
+  };
+};
 
 export const markupResizeCorners = ["nw", "ne", "sw", "se"] as const;
 export type MarkupResizeCorner = (typeof markupResizeCorners)[number];
-export type ResizableMarkup = MarkupObject & { kind: "ink" | "signature" | "highlight" };
+export type ResizableMarkup = Exclude<MarkupObject, { kind: "note" }>;
 
 export const markupCornerPosition = (
   object: MarkupObject,
@@ -39,7 +58,7 @@ export const resizeMarkupAtCorner = (
   const width = Math.max(minimumWidth, left ? fixedX - position.x : position.x - fixedX);
   const height = Math.max(minimumHeight, top ? fixedY - position.y : position.y - fixedY);
   let resized: MarkupObject;
-  if (object.kind === "highlight") {
+  if (!("strokes" in object)) {
     resized = resizeMarkup(object, Math.min(maximumWidth, width), Math.min(maximumHeight, height));
   } else {
     const projection =

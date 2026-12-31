@@ -1,4 +1,5 @@
 import {
+  Button,
   Menubar,
   MenubarMenu,
   MenubarTrigger,
@@ -9,12 +10,15 @@ import {
 import type { MarkupTool } from "./usePageGestures";
 import type { MarkupZoom } from "./MarkupPage";
 import { MarkupToolsMenu, markupTools } from "./MarkupToolsMenu";
+import { DrawingPalette } from "./DrawingPalette";
 import { MarkupViewMenu } from "./MarkupViewMenu";
 import { useMenubarAction } from "../workspace/useMenubarAction";
 import { CommandItem } from "../workspace/CommandItem";
 import type { historyCommands } from "../workspace/editorCommands";
 
 export const MarkupToolbar = ({
+  color,
+  onColor,
   tool,
   disabled,
   busy,
@@ -41,6 +45,8 @@ export const MarkupToolbar = ({
   onEditNote,
   canEditNote,
 }: {
+  color: string;
+  onColor: (color: string) => void;
   tool: MarkupTool;
   disabled: boolean;
   busy: boolean;
@@ -142,6 +148,26 @@ export const MarkupToolbar = ({
         {markupTools.find((choice) => choice.value === tool)?.label} · Page {page} of {count} ·{" "}
         {typeof zoom === "number" ? `${zoom}%` : zoom === "page" ? "Fit page" : "Fit width"}
       </p>
+      <div
+        role="group"
+        aria-label="Drawing tools"
+        className="flex w-full flex-wrap items-center gap-1"
+      >
+        {markupTools.map(({ value, label, icon: Icon }) => (
+          <Button
+            key={value}
+            size="sm"
+            variant={value === tool ? "default" : "outline"}
+            aria-pressed={value === tool}
+            disabled={disabled || busy || (value === "note" && !canNote)}
+            onClick={() => onTool(value)}
+          >
+            <Icon aria-hidden="true" />
+            {value === "note" ? "Text box" : label}
+          </Button>
+        ))}
+        <DrawingPalette color={color} onColor={onColor} disabled={disabled || busy} />
+      </div>
     </div>
   );
 };

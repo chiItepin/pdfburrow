@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import type { MarkupGeometry, MarkupObject, MarkupPoint } from "@repo/pdf-engine";
-import { markupBoundsError, strokeObject } from "@repo/pdf-engine/markup-layout";
-import { getMarkupPoint, moveMarkupGesture } from "./markupGesture";
-import type { MarkupGesture } from "./markupGesture";
+import { markupBoundsError } from "@repo/pdf-engine/markup-layout";
+import { drawingObject, getMarkupPoint, moveMarkupGesture } from "./markupGesture";
+import type { MarkupGesture, ShapeTool } from "./markupGesture";
 import { markupResizeCorners, nearestMarkupResizeCorner } from "./markupResize";
 
-export type MarkupTool = "select" | "hand" | "ink" | "highlight" | "note";
+export type MarkupTool = "select" | "hand" | "ink" | ShapeTool | "note";
 interface Options {
   readonly page: number;
   readonly geometry: MarkupGeometry;
@@ -19,7 +19,7 @@ interface Options {
   readonly onUpdate: (object: MarkupObject) => void;
   readonly onNote: (position: MarkupPoint) => void;
   readonly onBusy: (busy: boolean) => void;
-  readonly onAdded: () => void;
+  readonly color: string;
   readonly onError: (message: string) => void;
 }
 export const usePageGestures = (options: Options) => {
@@ -66,23 +66,10 @@ export const usePageGestures = (options: Options) => {
       }
       return;
     }
-    const id = crypto.randomUUID();
-    const object: MarkupObject =
-      value.kind === "ink"
-        ? strokeObject("ink", [value.points], id, page)
-        : {
-            id,
-            kind: "highlight",
-            page,
-            x: Math.min(value.start.x, value.end.x),
-            y: Math.min(value.start.y, value.end.y),
-            width: Math.max(1, Math.abs(value.end.x - value.start.x)),
-            height: Math.max(1, Math.abs(value.end.y - value.start.y)),
-          };
+    const object = drawingObject(value, crypto.randomUUID(), page, geometry, options.color);
     const error = markupBoundsError(object, geometry);
     if (!error) {
       options.onAdd(object);
-      options.onAdded();
     } else {
       options.onError(error);
     }
@@ -115,8 +102,8 @@ export const usePageGestures = (options: Options) => {
     }
     if (tool === "ink") {
       set({ kind: "ink", points: [position], pointerId: event.pointerId });
-    } else if (tool === "highlight") {
-      set({ kind: "highlight", start: position, end: position, pointerId: event.pointerId });
+    } else if (tool !== "select") {
+      set({ kind: "shape", tool, start: position, end: position, pointerId: event.pointerId });
     } else {
       const target =
         event.target instanceof Element
@@ -173,15 +160,17 @@ export const usePageGestures = (options: Options) => {
     if (current.current && current.current.pointerId !== null) {
       return;
     }
-    if (event.key === " " && tool === "ink") {
+    if (event.key === " " && tool !== "select" && tool !== "note") {
       event.preventDefault();
       if (event.repeat) {
         return;
       }
       if (current.current) {
         finish();
-      } else {
+      } else if (tool === "ink") {
         set({ kind: "ink", points: [cursor], pointerId: null });
+      } else {
+        set({ kind: "shape", tool, start: cursor, end: cursor, pointerId: null });
       }
       return;
     }
@@ -196,14 +185,14 @@ export const usePageGestures = (options: Options) => {
       return;
     }
     event.preventDefault();
-    if (tool === "ink") {
+    if (tool !== "select" && tool !== "note") {
       const step = event.shiftKey ? 10 : 3;
       const next = {
         x: Math.max(1, Math.min(geometry.width - 1, cursor.x + direction.x * step)),
         y: Math.max(1, Math.min(geometry.height - 1, cursor.y + direction.y * step)),
       };
       setCursor(next);
-      if (current.current?.kind === "ink" && current.current.pointerId === null) {
+      if (current.current?.pointerId === null) {
         move(next);
       }
       return;
@@ -238,6 +227,10 @@ export const usePageGestures = (options: Options) => {
       : options.objects;
   return {
     gesture,
+    draft:
+      gesture?.kind === "ink" || gesture?.kind === "shape"
+        ? drawingObject(gesture, "draft", page, geometry, options.color)
+        : undefined,
     cursor,
     overlay,
     handlers: {
@@ -249,7 +242,7 @@ export const usePageGestures = (options: Options) => {
       },
       onPointerUp: (event: PointerEvent<HTMLDivElement>) => {
         if (current.current?.pointerId === event.pointerId) {
-          if (current.current.kind === "ink" || current.current.kind === "highlight") {
+          if (current.current.kind === "ink" || current.current.kind === "shape") {
             move(point(event));
           }
           finish();

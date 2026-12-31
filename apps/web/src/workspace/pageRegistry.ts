@@ -44,11 +44,11 @@ export const pageRegistry = [
     path: "sign/",
     source: "react",
     legacyHash: "#/markup",
-    title: "Sign and annotate a PDF locally, without uploads - PDFBurrow",
+    title: "Edit PDF locally: draw, annotate and sign - PDFBurrow",
     description:
-      "Draw a visual signature, highlight text, and add notes to a local PDF. Download a flattened copy without uploading your document or changing the original.",
+      "Add text boxes, shapes, ink, highlights and signatures to a PDF. Download a flattened copy without uploading your document or changing original text.",
     indexable: true,
-    schema: { type: "SoftwareApplication", name: "PDFBurrow - Sign & annotate PDF" },
+    schema: { type: "SoftwareApplication", name: "PDFBurrow - Edit PDF" },
   },
   {
     route: "seal",

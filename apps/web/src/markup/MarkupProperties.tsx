@@ -28,9 +28,7 @@ export const MarkupProperties = ({
   try {
     candidate = resizeMarkup(
       candidate,
-      object.kind === "ink" || object.kind === "signature"
-        ? (object.width * Number(fields.scale)) / 100
-        : Number(fields.width),
+      "strokes" in object ? (object.width * Number(fields.scale)) / 100 : Number(fields.width),
       Number(fields.height),
     );
     if (candidate.kind === "note") {
@@ -47,7 +45,7 @@ export const MarkupProperties = ({
     error = failure instanceof Error ? failure.message : "The markup dimensions are invalid.";
   }
   const keys =
-    object.kind === "highlight"
+    !("strokes" in object) && object.kind !== "note"
       ? (["x", "y", "width", "height"] as const)
       : object.kind === "note"
         ? (["x", "y", "width"] as const)
@@ -55,8 +53,8 @@ export const MarkupProperties = ({
   return (
     <ModalDialog title="Move / size markup" onCancel={onCancel}>
       <p className="mb-4 text-sm text-muted-foreground">
-        Position from the visible page's top-left, in PDF points. Drawn marks scale proportionally,
-        including stroke width.
+        Position from the visible page's top-left, in PDF points. Ink, signatures, lines and arrows
+        scale proportionally, including stroke width.
       </p>
       <div className="grid grid-cols-2 gap-4">
         {keys.map((key) => (

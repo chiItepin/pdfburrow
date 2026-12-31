@@ -12,13 +12,134 @@ import {
   addTestSignature as signature,
 } from "./fixtures/markupEditor";
 
+for (const tool of ["Rectangle", "Ink"]) {
+  test(`palette recolors selected ${tool} and supports undo`, async ({ page }) => {
+    await open(page);
+    const canvas = page.getByRole("button", { name: "PDF markup canvas, page 1" });
+    const button = page.getByRole("button", { name: tool, exact: true });
+    const color = page.getByLabel("Ink and shape color");
+    expect((await color.boundingBox())?.height).toEqual((await button.boundingBox())?.height);
+    await button.click();
+    await canvas.focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Shift+ArrowRight");
+    await page.keyboard.press("Shift+ArrowDown");
+    await page.keyboard.press("Space");
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    const red = () =>
+      page.locator(".lower-canvas").evaluate((element) => {
+        if (!(element instanceof HTMLCanvasElement)) {
+          throw new Error("No drawing layer.");
+        }
+        const pixels = element
+          .getContext("2d")!
+          .getImageData(0, 0, element.width, element.height).data;
+        return pixels.some(
+          (value, index) => index % 4 === 0 && value > 150 && pixels[index + 3]! > 100,
+        );
+      });
+    await color.click();
+    await page.getByRole("menuitem", { name: "Red", exact: true }).click();
+    await expect(color).toHaveText("Red");
+    expect(await red()).toBe(true);
+    await menuCommand(page, "Edit", "Undo");
+    await expect(page.locator("[data-markup-id]")).toHaveCount(1);
+    expect(await red()).toBe(false);
+    await menuCommand(page, "Edit", "Redo");
+    expect(await red()).toBe(true);
+    await page.getByLabel("Markup on this page").selectOption({ index: 1 });
+    await expect(color).toHaveText("Red");
+  });
+}
+
+test("colored shapes render on the canvas and export at the same PDF coordinates", async ({
+  page,
+}) => {
+  await open(page);
+  await selectZoom(page, "100%");
+  const canvas = page.getByRole("button", { name: "PDF markup canvas, page 1" });
+  await page.getByLabel("Ink and shape color").click();
+  await page.getByRole("menuitem", { name: "Blue", exact: true }).click();
+  const tools = ["Rectangle", "Ellipse", "Line", "Arrow"];
+  for (const [index, tool] of tools.entries()) {
+    await page.getByRole("button", { name: tool, exact: true }).click();
+    await canvas.focus();
+    await page.keyboard.press("Space");
+    for (let step = 0; step < 3; step++) {
+      await page.keyboard.press("Shift+ArrowRight");
+      await page.keyboard.press("Shift+ArrowDown");
+    }
+    await page.keyboard.press("Space");
+    await expect(page.locator("[data-markup-id]")).toHaveCount(index + 1);
+  }
+  const samples: [number, number][] = [
+    [180, 235],
+    [225, 251],
+    [255, 295],
+    [285, 325],
+    [290, 337],
+  ];
+  const preview = await page.locator(".lower-canvas").evaluate((element, samples) => {
+    if (!(element instanceof HTMLCanvasElement)) {
+      throw new Error("No drawing layer.");
+    }
+    const context = element.getContext("2d")!;
+    return samples.map(([x, y]) => [
+      ...context.getImageData(
+        Math.floor((x * element.width) / 360),
+        Math.floor((y * element.height) / 440),
+        1,
+        1,
+      ).data,
+    ]);
+  }, samples);
+  for (const pixel of preview) {
+    expect(pixel[2]).toBeGreaterThan(180);
+    expect(pixel[3]).toBeGreaterThan(80);
+  }
+  await menuCommand(page, "File", "Generate PDF");
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF", exact: true }).click();
+  const path = await (await pending).path();
+  const [output] = await inspectArtifact(new Uint8Array(await readFile(path!)));
+  for (const [x, y] of samples) {
+    const offset = (y * output!.width + x) * 4;
+    expect(output!.pixels[offset]).toBeLessThan(140);
+    expect(output!.pixels[offset + 2]).toBeGreaterThan(180);
+  }
+});
+
+test("ink stays active between strokes and text boxes reopen on double-click", async ({ page }) => {
+  await open(page);
+  const canvas = page.getByRole("button", { name: "PDF markup canvas, page 1" });
+  await page.getByRole("button", { name: "Ink", exact: true }).click();
+  await canvas.focus();
+  for (const direction of ["ArrowRight", "ArrowDown"]) {
+    await page.keyboard.press("Space");
+    await page.keyboard.press(direction);
+    await page.keyboard.press("Space");
+  }
+  await expect(page.locator("[data-markup-id]")).toHaveCount(2);
+  await page.getByRole("button", { name: "Text box", exact: true }).click();
+  await canvas.click({ position: { x: 35, y: 45 } });
+  await page.getByLabel("Note text").fill("Original");
+  await page.getByRole("button", { name: "Save note" }).click();
+  await page.locator("[data-markup-id]").last().dblclick();
+  await expect(page.getByLabel("Note text")).toHaveValue("Original");
+  await page.getByLabel("Note text").fill("Edited");
+  await page.getByRole("button", { name: "Save note" }).click();
+  await expect(page.getByLabel("Markup on this page").locator("option:checked")).toContainText(
+    "Edited",
+  );
+});
+
 test("Home CTA leads to a complete no-hold signing, note, ink, highlight and flattened download workflow", async ({
   page,
 }) => {
   const failures: string[] = [];
   page.on("pageerror", (error) => failures.push(error.message));
   await page.goto("./");
-  await page.getByRole("link", { name: "Open Sign & annotate PDF", exact: true }).click();
+  await page.getByRole("link", { name: "Open Edit PDF", exact: true }).click();
   await expect(page).toHaveURL(/\/sign\/$/);
   await page
     .locator('input[type="file"]')
@@ -723,18 +844,30 @@ test("markup picker keeps its chevron inset and centered with long values at des
 
 test("note preview and downloaded PDF use matching unkerned glyph spacing", async ({ page }) => {
   await open(page);
-  const text = "AV To Wa office affine ffi ffl";
+  const text = "AV To Wa office affine ffi fflA";
+  await page.locator(".lower-canvas").evaluate((element) => {
+    if (!(element instanceof HTMLCanvasElement)) {
+      throw new Error("No drawing layer.");
+    }
+    const context = element.getContext("2d")!;
+    const fillText = context.fillText.bind(context);
+    const positions: number[] = [];
+    context.fillText = (character, x, y) => {
+      positions.push(x);
+      element.dataset.positions = JSON.stringify(positions);
+      fillText(character, x, y);
+    };
+  });
   await menuCommand(page, "Tools", "Place note at center");
   await page.getByRole("textbox", { name: "Note text", exact: true }).fill(text);
   await page.getByRole("button", { name: "Save note", exact: true }).click();
-  const line = page.locator("[data-markup-id] tspan");
-  await expect(line).toHaveCount(1);
-  const previewWidth = await line.evaluate((element) => {
-    if (!(element instanceof SVGTextContentElement)) {
-      throw new Error("The note preview is not SVG text.");
-    }
-    return element.getComputedTextLength();
-  });
+  const positions: number[] = JSON.parse(
+    (await page.locator(".lower-canvas").getAttribute("data-positions")) ?? "[]",
+  );
+  const line = positions.slice(-text.length);
+  expect(line).toHaveLength(text.length);
+  // First and last glyph are both A, so the first advance completes the final glyph.
+  const previewWidth = line.at(-1)! - line[0]! + (line[1]! - line[0]!);
   await menuCommand(page, "File", "Generate PDF");
   await expect(page.getByRole("button", { name: "Download PDF", exact: true })).toBeEnabled();
   const pending = page.waitForEvent("download");

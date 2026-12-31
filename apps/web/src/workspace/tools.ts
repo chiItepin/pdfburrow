@@ -32,10 +32,10 @@ const catalog = {
   markup: {
     route: "markup",
     input: "markup",
-    caption: "Add signatures, notes and highlights",
-    label: "Sign & annotate PDF",
+    caption: "Draw, add text and sign",
+    label: "Edit PDF",
     description:
-      "Draw your signature, highlight passages, and add notes without uploading your PDF.",
+      "Add text boxes, shapes, ink, highlights and signatures without changing the original text.",
     icon: Signature,
   },
   seal: {

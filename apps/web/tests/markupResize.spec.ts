@@ -17,7 +17,7 @@ test("corner handles resize highlights at different zooms, cancel safely and cre
     await runMarkupCommand(page, "Tools", "Add centered highlight");
     await setMarkupZoom(page, `${zoom}%`);
     const mark = page.locator("[data-markup-id]");
-    const rectangle = mark.locator('rect[fill="yellow"]');
+    const rectangle = mark.locator("rect");
     const handle = page.locator('[data-markup-resize="se"]');
     const viewport = page
       .getByRole("button", { name: "PDF markup canvas, page 1", exact: true })
@@ -82,7 +82,7 @@ test("visible size controls work by keyboard and resized highlights are preserve
   await openMarkupEditor(page);
   await runMarkupCommand(page, "Tools", "Add centered highlight");
   const mark = page.locator("[data-markup-id]");
-  const rectangle = mark.locator('rect[fill="yellow"]');
+  const rectangle = mark.locator("rect");
   const smaller = page.getByRole("button", { name: "Smaller", exact: true });
   const bigger = page.getByRole("button", { name: "Bigger", exact: true });
   await expect(
@@ -123,7 +123,7 @@ test("small shapes resize from the intended corner even when handle hit areas ov
   await openMarkupEditor(page);
   await runMarkupCommand(page, "Tools", "Add centered highlight");
   await setMarkupZoom(page, "25%");
-  const rectangle = page.locator('[data-markup-id] rect[fill="yellow"]');
+  const rectangle = page.locator("[data-markup-id] rect");
   for (const corner of ["nw", "ne", "sw", "se"]) {
     await page
       .getByRole("combobox", { name: "Markup on this page", exact: true })
@@ -154,20 +154,34 @@ test("drawn signatures resize proportionally with visible handles and size butto
   page,
 }) => {
   await openMarkupEditor(page);
+  const surface = page.locator(".lower-canvas");
+  await surface.evaluate((element) => {
+    if (!(element instanceof HTMLCanvasElement)) {
+      throw new Error("No drawing layer.");
+    }
+    const context = element.getContext("2d")!;
+    const stroke = context.stroke.bind(context);
+    context.stroke = (path?: Path2D) => {
+      element.dataset.strokeWidth = String(context.lineWidth);
+      if (path) {
+        stroke(path);
+      } else {
+        stroke();
+      }
+    };
+  });
   await addTestSignature(page);
   await setMarkupZoom(page, "100%");
   const mark = page.locator("[data-markup-id]");
   const outline = mark.locator("rect");
   const width = Number(await outline.getAttribute("width"));
   const height = Number(await outline.getAttribute("height"));
-  const stroke = Number(await mark.locator("polyline").first().getAttribute("stroke-width"));
+  const stroke = Number(await surface.getAttribute("data-stroke-width"));
+  expect(stroke).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Bigger", exact: true }).click();
   expect(Number(await outline.getAttribute("width"))).toBeCloseTo(width * 1.1, 3);
   expect(Number(await outline.getAttribute("height"))).toBeCloseTo(height * 1.1, 3);
-  expect(Number(await mark.locator("polyline").first().getAttribute("stroke-width"))).toBeCloseTo(
-    stroke * 1.1,
-    3,
-  );
+  expect(Number(await surface.getAttribute("data-stroke-width"))).toBeCloseTo(stroke * 1.1, 3);
   const handle = page.locator('[data-markup-resize="nw"]');
   await handle.scrollIntoViewIfNeeded();
   const box = await handle.boundingBox();
@@ -198,7 +212,7 @@ test("a resize keeps its visible size when capture, focus or the pointer ends be
     await setMarkupZoom(page, "122%");
     const canvas = page.getByRole("button", { name: "PDF markup canvas, page 1", exact: true });
     const viewport = canvas.locator("..");
-    const rectangle = page.locator('[data-markup-id] rect[fill="yellow"]');
+    const rectangle = page.locator("[data-markup-id] rect");
     const handle = page.locator('[data-markup-resize="se"]');
     await viewport.scrollIntoViewIfNeeded();
     await handle.scrollIntoViewIfNeeded();

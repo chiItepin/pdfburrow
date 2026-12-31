@@ -1,13 +1,10 @@
-import { useState } from "react";
-import type { KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
 import { Button } from "@repo/core-ui";
 import type { MarkupInfo, MarkupObject, MarkupPoint } from "@repo/pdf-engine";
-import { resizeMarkup, strokeObject } from "@repo/pdf-engine/markup-layout";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 import { useMarkupDraft } from "./useMarkupDraft";
 import { useMarkupFont } from "./useMarkupFont";
-import { MarkupPage } from "./MarkupPage";
-import type { MarkupZoom } from "./MarkupPage";
+import { MarkupPage, type MarkupZoom } from "./MarkupPage";
 import type { MarkupTool } from "./usePageGestures";
 import { GoToPage } from "../workspace/GoToPage";
 import { handleHistoryKey, historyCommands } from "../workspace/editorCommands";
@@ -19,7 +16,7 @@ import { MarkupProperties } from "./MarkupProperties";
 import { MarkupOutput } from "./MarkupOutput";
 import { pdfLimits } from "../workspace/resourcePolicy";
 import { ObjectControls } from "./ObjectControls";
-import { getMarkupResizeOptions } from "./markupResize";
+import { centeredSignature, getMarkupResizeOptions } from "./markupResize";
 
 type Dialog =
   | { kind: "signature" }
@@ -41,6 +38,7 @@ export const MarkupEditor = ({
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState<MarkupZoom>("page");
   const [tool, setTool] = useState<MarkupTool>("select");
+  const [color, setColor] = useState("#000000");
   const [gesture, setGesture] = useState(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const busy = gesture || Boolean(dialog) || execution.locked;
@@ -54,6 +52,21 @@ export const MarkupEditor = ({
     return <p role="alert">This page is unavailable. Start over with a valid PDF.</p>;
   }
   const sizeOptions = getMarkupResizeOptions(selected, geometry);
+  const drawing =
+    tool === "select" &&
+    selected &&
+    selected.kind !== "signature" &&
+    selected.kind !== "highlight" &&
+    selected.kind !== "note"
+      ? selected
+      : undefined;
+  const changeColor = (value: string) => {
+    if (!drawing) {
+      setColor(value);
+    } else if (drawing.color !== value) {
+      history.update({ ...drawing, color: value });
+    }
+  };
   const onBusy = (value: boolean) => {
     setGesture(value);
     workspace.setInteractionLocked(value);
@@ -66,9 +79,22 @@ export const MarkupEditor = ({
     setDialog(null);
     workspace.setInteractionLocked(false);
   };
+  const showProperties = () => {
+    if (selected) {
+      open({ kind: "properties", object: selected });
+    }
+  };
+  const center = { x: geometry.width * 0.25, y: geometry.height * 0.45 };
+  const editNote = (object: MarkupObject | undefined) => {
+    if (object?.kind === "note" && fontBytes) {
+      open({ kind: "note", position: object, object });
+    }
+  };
   const onAdd = (object: MarkupObject) => {
     history.add(object);
-    setTool("select");
+    if (object.kind !== "ink") {
+      setTool("select");
+    }
   };
   const changePage = (value: number) => {
     setPage(value);
@@ -110,6 +136,8 @@ export const MarkupEditor = ({
   return (
     <section aria-label="PDF markup editor" className="mt-6" onKeyDownCapture={keyDown}>
       <MarkupToolbar
+        color={drawing?.color ?? color}
+        onColor={changeColor}
         tool={tool}
         disabled={!execution.editable}
         busy={busy}
@@ -135,26 +163,15 @@ export const MarkupEditor = ({
             id: crypto.randomUUID(),
             page,
             kind: "highlight",
-            x: geometry.width * 0.25,
-            y: geometry.height * 0.45,
+            ...center,
             width: geometry.width * 0.5,
             height: Math.min(24, geometry.height * 0.1),
           })
         }
-        onNote={() =>
-          open({ kind: "note", position: { x: geometry.width * 0.25, y: geometry.height * 0.45 } })
-        }
-        onProperties={() => {
-          if (selected) {
-            open({ kind: "properties", object: selected });
-          }
-        }}
+        onNote={() => open({ kind: "note", position: center })}
+        onProperties={showProperties}
         canEditNote={selected?.kind === "note" && Boolean(fontBytes)}
-        onEditNote={() => {
-          if (selected?.kind === "note") {
-            open({ kind: "note", position: selected, object: selected });
-          }
-        }}
+        onEditNote={() => editNote(selected)}
       />
       <MarkupPage
         key={`canvas-${page}`}
@@ -179,7 +196,8 @@ export const MarkupEditor = ({
           }
         }}
         onBusy={onBusy}
-        onAdded={() => setTool("select")}
+        color={color}
+        onEditNote={editNote}
         onError={workspace.announce}
       />
       <ObjectControls
@@ -187,15 +205,14 @@ export const MarkupEditor = ({
         objects={history.objects}
         selected={selected}
         disabled={!execution.editable || busy}
-        onSelect={history.select}
+        onSelect={(id) => {
+          history.select(id);
+          setTool("select");
+        }}
         smaller={sizeOptions.smaller}
         bigger={sizeOptions.bigger}
         onUpdate={history.update}
-        onProperties={() => {
-          if (selected) {
-            open({ kind: "properties", object: selected });
-          }
-        }}
+        onProperties={showProperties}
       />
       {font.state === "error" && (
         <div className="mt-4">
@@ -233,18 +250,7 @@ export const MarkupEditor = ({
         <SignatureCapture
           onCancel={close}
           onUse={(strokes) => {
-            let object = strokeObject("signature", strokes, crypto.randomUUID(), page);
-            const scale = Math.min(
-              1,
-              (geometry.width * 0.6) / object.width,
-              (geometry.height * 0.3) / object.height,
-            );
-            object = resizeMarkup(object, object.width * scale, object.height * scale);
-            onAdd({
-              ...object,
-              x: (geometry.width - object.width) / 2,
-              y: (geometry.height - object.height) / 2,
-            });
+            onAdd(centeredSignature(strokes, page, geometry));
             close();
           }}
         />

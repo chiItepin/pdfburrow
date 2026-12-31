@@ -63,7 +63,22 @@ export const layoutNote = (text: string, width: number, bytes: Uint8Array) => {
   }
   const ascent = (font.ascent * 12) / font.unitsPerEm;
   const descent = (-font.descent * 12) / font.unitsPerEm;
-  return { text: normalized, lines, ascent, height: ascent + descent + (lines.length - 1) * 14.4 };
+  const glyphPositions = () =>
+    lines.map((line) => {
+      let x = 0;
+      return font.layout(line, createNoteFontFeatures()).glyphs.map((glyph, index) => {
+        const position = { x, character: line.charAt(index) };
+        x += (glyph.advanceWidth * 12) / font.unitsPerEm;
+        return position;
+      });
+    });
+  return {
+    text: normalized,
+    lines,
+    ascent,
+    glyphPositions,
+    height: ascent + descent + (lines.length - 1) * 14.4,
+  };
 };
 
 export const markupBoundsError = (object: MarkupObject, page: MarkupGeometry) => {
@@ -83,11 +98,11 @@ export const markupBoundsError = (object: MarkupObject, page: MarkupGeometry) =>
 };
 
 export const strokeObject = (
-  kind: "ink" | "signature",
+  kind: "ink" | "signature" | "line" | "arrow",
   strokes: readonly (readonly MarkupPoint[])[],
   id: string,
   page: number,
-): MarkupObject => {
+): Extract<MarkupObject, { strokeWidth: number }> => {
   const points = strokes.flat();
   if (
     !points.length ||
@@ -122,11 +137,11 @@ export const strokeObject = (
 };
 
 export const resizeMarkup = (object: MarkupObject, width: number, height: number): MarkupObject => {
-  if (object.kind === "highlight") {
-    return { ...object, width, height };
-  }
   if (object.kind === "note") {
     return { ...object, width };
+  }
+  if (!("strokes" in object)) {
+    return { ...object, width, height };
   }
   const scale = width / object.width;
   return {

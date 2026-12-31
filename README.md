@@ -20,7 +20,7 @@ the original available for Reset.
 | Tool                                            | What you can do                                                              |
 | ----------------------------------------------- | ---------------------------------------------------------------------------- |
 | [Fill & sign](https://pdfburrow.com/forms/)     | Fill standard PDF forms and save an editable copy or flatten it for signing. |
-| [Sign & annotate](https://pdfburrow.com/sign/)  | Draw a signature, highlight passages, and add notes to a flattened copy.     |
+| [Edit PDF](https://pdfburrow.com/sign/)         | Add colored ink, shapes, text boxes, highlights, and visual signatures.      |
 | [Personal seal](https://pdfburrow.com/seal/)    | Create or verify a separate proof for an exact PDF file.                     |
 | [Merge PDFs](https://pdfburrow.com/merge/)      | Combine whole documents in your chosen order.                                |
 | [Split / Extract](https://pdfburrow.com/split/) | Reorder selected pages or export ranges as separate PDFs or a ZIP.           |
