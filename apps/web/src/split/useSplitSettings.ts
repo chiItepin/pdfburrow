@@ -14,9 +14,10 @@ export const useSplitSettings = (
   name: string,
   pageCount: number,
   tool: "split" | "remove" = "split",
+  initialPages: readonly number[] = [],
 ) => {
   const [mode, setMode] = useState<SplitOperation>("selected");
-  const [pages, setPages] = useState<readonly number[]>([]);
+  const [pages, setPages] = useState<readonly number[]>(initialPages);
   const [pageOrder, setPageOrder] = useState<readonly number[] | null>(null);
   const order = pageOrder ?? Array.from({ length: pageCount }, (_, index) => index + 1);
   const selected = new Set(pages);

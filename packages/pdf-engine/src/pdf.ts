@@ -109,15 +109,28 @@ export const mergeDocuments = async (
   }
   const output = await PDFDocument.create();
   let pages = 0;
+  let insertion = request.insertAfter;
   for (const [index, input] of request.inputs.entries()) {
     progress({ phase: "validating", completed: index, total: request.inputs.length });
     try {
       const { document, info } = await loadValidatedPdf(input, limits);
+      if (
+        index === 0 &&
+        insertion !== undefined &&
+        (!Number.isInteger(insertion) || insertion < 0 || insertion > info.pageCount)
+      ) {
+        throw new PdfError("invalid", "Choose an insertion point within the first PDF.");
+      }
       pages += info.pageCount;
       enforceLimit(pages, limits.totalPages, "Total pages", "Remove some input files.");
       const copiedPages = await copyPdfPages(document, output, document.getPageIndices());
       for (const copied of copiedPages) {
-        output.addPage(copied);
+        if (index > 0 && insertion !== undefined) {
+          output.insertPage(insertion, copied);
+          insertion++;
+        } else {
+          output.addPage(copied);
+        }
         progress({ phase: "copying", completed: output.getPageCount(), total: pages });
       }
     } catch (error) {

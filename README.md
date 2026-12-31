@@ -233,8 +233,32 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
   works for the visit and reports that the choice could not be saved.
   The initial inline script and React share `workspace/theme.ts`. Both use the
   active stylesheet's background for browser chrome, including before hydration.
-- On Home, choose or drop one PDF and select a PDF tool from the grid or sidebar.
-  The tool checks the file locally. If it cannot accept the handoff, you keep
+- On Home, choose or drop PDFs, JPEGs or static PNGs to start one working PDF.
+  Images use the Images to PDF defaults (one auto-oriented A4 page per image,
+  10 mm margins). Mixed files keep their order and conversion runs locally.
+  Zoom in to read small
+  text, scroll within the preview, or select the percentage to fit the whole page.
+  Zoom changes only the preview, not the downloaded PDF. Home and its dialogs
+  share the current page and zoom. A workspace-scoped Zustand store manages
+  these settings and version history in memory, without persistence.
+  The **File**, **Edit**, **Pages**, **Tools** and **View** menus share commands
+  with the direct download, undo, redo and zoom controls. Use Ctrl/Cmd+Z to undo
+  and Ctrl/Cmd+Shift+Z to redo while focused in the editor.
+  **Pages > Add files** inserts PDFs and images as a single edit in the order
+  you choose, at the end or at a specific position.
+  **Extract pages** and **Remove pages** open dialogs with the current page
+  selected. Toggle thumbnails in the dialog to change the selection.
+  **More split options** carries the
+  selection into the full split tool. Download the current
+  copy at any time. Undo and redo keep up to 20 versions within 50 MiB, retaining
+  the original for Reset. Editing an earlier version clears later versions.
+  Open a full PDF tool from the editor or sidebar for more options. Choose
+  **Continue editing** beside a generated PDF to make it the working copy on
+  Home without downloading it first. With one generated result, selecting Home
+  or another PDF tool in the sidebar also carries that result forward.
+  For multiple results, save any other
+  outputs you need before continuing. Personal seal produces a separate proof,
+  not a new PDF. If a tool cannot accept the handoff, you keep
   the selection on Home. A rejected transfer to visual signing likewise keeps
   the form and its generated copy. You can also open a tool first, including
   Images to PDF for JPEG or PNG files. Under the configured base, Home is `/`;
@@ -246,7 +270,9 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
   normalized to the corresponding path without adding a history entry.
   Unknown tool addresses show a recovery
   screen. URLs and history state identify tools only, never documents or settings.
-- There is one in-memory draft, not one draft per tool. Home, tool changes, and
+- There is one in-memory draft, not one draft per tool. Returning to Home
+  from a Home-started tool can discard the tool's pending work without losing
+  the last applied PDF. Other tool changes and
   browser Back/Forward require confirmation before discarding nonempty work,
   even after a download was requested. Keep working is the safe default.
   Processing/cancellation locks navigation until the worker has stopped.
@@ -258,8 +284,13 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
 - Inputs come before settings in reading/tab order. Dragging is optional; keyboard ordering,
   removal, focus restoration, and status announcements remain available.
 - `apps/web/src/workspace/tools.ts` defines the tool catalog, including display
-  labels, captions and input compatibility. `useToolNavigation` coordinates handoffs
-  with the receiving tool before committing navigation.
+  labels, captions and input compatibility. `useToolNavigation` manages routes
+  and commits a transfer only when `useDocumentSession` accepts it.
+- `useDocumentSession` owns Home edits and tool handoffs. Callers request
+  actions rather than manipulating Zustand, worker inputs or history indices.
+  `documentHistory` retains the original and bounded undo/redo copies outside
+  render state. `useDocumentPreview` shares one page and thumbnail cache
+  between the editor and its dialogs.
 - `apps/web/src/workspace` owns the file registry, required PDF/image validation queue,
   windowed inputs, preview cache, document job lifecycle, and output/download
   ownership. All six document-editing tools share one draft/job owner and download lifecycle.

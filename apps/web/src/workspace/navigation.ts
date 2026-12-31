@@ -12,7 +12,7 @@ interface Entry {
 export interface NavigationGuard {
   readonly hasWork: boolean;
   readonly locked: boolean;
-  readonly discard: () => void;
+  readonly discard: (route: ToolRoute) => void;
 }
 
 interface NavigationCallbacks {
@@ -54,7 +54,7 @@ export const createNavigation = (callbacks: NavigationCallbacks) => {
 
   const accept = (entry: Entry, discard: boolean) => {
     if (discard) {
-      callbacks.guard().discard();
+      callbacks.guard().discard(entry.route);
     }
     current = entry;
     callbacks.change(entry.route);

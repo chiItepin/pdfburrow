@@ -9,7 +9,8 @@ import { useMarkupFont } from "./useMarkupFont";
 import { MarkupPage } from "./MarkupPage";
 import type { MarkupZoom } from "./MarkupPage";
 import type { MarkupTool } from "./usePageGestures";
-import { GoToPage } from "./GoToPage";
+import { GoToPage } from "../workspace/GoToPage";
+import { handleHistoryKey, historyCommands } from "../workspace/editorCommands";
 import { ZoomLevel } from "./ZoomLevel";
 import { MarkupToolbar } from "./MarkupToolbar";
 import { SignatureCapture } from "./SignatureCapture";
@@ -90,6 +91,7 @@ export const MarkupEditor = ({
       return outcome.kind === "success" ? { kind: "success", value: [outcome.value] } : outcome;
     });
   };
+  const edits = historyCommands(history, busy || !execution.editable);
   const keyDown = (event: KeyboardEvent) => {
     const target = event.target;
     if (
@@ -99,15 +101,7 @@ export const MarkupEditor = ({
     ) {
       return;
     }
-    const key = event.key.toLowerCase();
-    if ((event.metaKey || event.ctrlKey) && (key === "z" || key === "y")) {
-      event.preventDefault();
-      if (event.shiftKey || key === "y") {
-        history.redo();
-      } else {
-        history.undo();
-      }
-    }
+    handleHistoryKey(event, edits);
     if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
       history.remove();
@@ -119,15 +113,12 @@ export const MarkupEditor = ({
         tool={tool}
         disabled={!execution.editable}
         busy={busy}
-        canUndo={history.canUndo}
-        canRedo={history.canRedo}
+        edits={edits}
         hasSelection={Boolean(selected)}
         canDownload={execution.job.phase === "complete"}
         canNote={Boolean(fontBytes)}
         onTool={setTool}
         onSignature={() => open({ kind: "signature" })}
-        onUndo={history.undo}
-        onRedo={history.redo}
         onDelete={history.remove}
         onGenerate={generate}
         onDownload={() => execution.downloads.download(0)}

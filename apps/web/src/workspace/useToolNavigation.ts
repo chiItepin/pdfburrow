@@ -2,8 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createNavigation } from "./navigation";
 import type { usePersonalSeal } from "../seal/usePersonalSeal";
 import type { useDocumentWorkspace } from "./useDocumentWorkspace";
-import { useHomePdf } from "./useHomePdf";
-import { toolCatalog } from "./tools";
+import { useDocumentSession } from "./useDocumentSession";
 import type { HandoffResult } from "./types";
 import { readRoute } from "./routes";
 import type { ToolRoute } from "./routes";
@@ -16,22 +15,14 @@ export const useToolNavigation = (
   seal: ReturnType<typeof usePersonalSeal>,
   initialRoute?: ToolRoute,
 ) => {
-  const { selection: home, handoff } = useHomePdf();
-  const guard = {
-    hasWork: workspace.draft.inputs.length > 0 || seal.hasWork || Boolean(home.name),
-    locked: workspace.execution.locked || workspace.interactionLocked || seal.busy,
-    discard: () => {
-      home.clear();
-      workspace.discardForNavigation();
-      seal.discard();
-    },
-  };
+  const [route, setRoute] = useState(() => initialRoute ?? readRoute(location, siteBasePath));
+  const session = useDocumentSession(workspace, seal, route);
+  const { editor: home, guard } = session;
   const hydrated = useHydrated();
   const [wasHydrated, setWasHydrated] = useState(hydrated);
   const latest = useRef(guard);
   const controller = useRef<ReturnType<typeof createNavigation> | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [route, setRoute] = useState(() => initialRoute ?? readRoute(location, siteBasePath));
   const [confirmation, setConfirmation] = useState(false);
   const [notice, setNotice] = useState("");
   if (hydrated !== wasHydrated) {
@@ -68,32 +59,21 @@ export const useToolNavigation = (
       accepted: false,
       message: "Navigation is not ready. Try again.",
     };
-  const navigate = (next: ToolRoute) => {
-    const target =
-      route === "home" && home.name
-        ? toolCatalog.forPdf().find((tool) => tool.route === next)
-        : undefined;
-    if (!target) {
+  const navigate = (next: ToolRoute, pages?: readonly number[]) => {
+    const handoff = session.handoff(next, pages);
+    if (!handoff) {
       controller.current?.request(next);
       return;
     }
-    handoff((file) =>
-      transfer(next, () =>
-        target.input === "seal" ? seal.receivePdf(file) : workspace.receivePdf(file, target.route),
-      ),
-    );
+    const result = transfer(next, handoff);
+    if (route === "home") {
+      session.report(result);
+    } else if (!result.accepted) {
+      setNotice(result.message);
+    }
   };
-  const signForm = (): HandoffResult => {
-    const destination = "markup";
-    return transfer(destination, () => {
-      const output = workspace.execution.downloads.values()[0];
-      if (!output) {
-        return { accepted: false, message: "The flattened PDF is unavailable. Generate it again." };
-      }
-      const file = new File([output.blob], output.suggestedFilename, { type: "application/pdf" });
-      return workspace.receivePdf(file, destination);
-    });
-  };
+  const continueEditing = (index: number) =>
+    transfer("home", () => session.continueWith(index, "home"));
   return {
     home,
     locked: guard.locked,
@@ -102,7 +82,9 @@ export const useToolNavigation = (
     confirmation,
     notice,
     navigate,
-    signForm,
+    splitPages: session.splitPages,
+    signForm: () => transfer("markup", () => session.continueWith(0, "markup")),
+    continueEditing: home.name && route !== "home" ? continueEditing : null,
     keep: () => {
       controller.current?.keep();
     },
