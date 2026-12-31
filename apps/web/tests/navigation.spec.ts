@@ -44,7 +44,7 @@ test("Home keeps the selection and route when Personal seal rejects a file", asy
   await page.getByRole("link", { name: "Open Personal seal" }).click();
   await expect(page.getByRole("alert")).toContainText("Choose a nonempty PDF");
   await expect(page.getByRole("status")).toHaveText("empty.pdf");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Free PDF tools");
   await page.getByRole("button", { name: "Remove PDF", exact: true }).click();
   await choosePdf(page);
   await navigateToTool(page, "Personal seal");
@@ -59,7 +59,7 @@ test("an unavailable PDF worker leaves the selected file on Home", async ({ page
   await choosePdf(page);
   await page.getByRole("link", { name: "Open Merge PDFs" }).click();
   await expect(page.getByRole("alert")).toContainText("cannot run the local PDF worker");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Free PDF tools");
   await expect(page.getByRole("status")).toHaveText("private-document.pdf");
 });
 
@@ -87,7 +87,7 @@ test("tool-first entry, bookmarks and local disclosures are truthful and base-aw
   request,
 }) => {
   await page.goto("./");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Free PDF tools");
   await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
   await page.getByRole("link", { name: "Open Merge PDFs" }).click();
   await expect(page).toHaveURL(/\/merge\/$/);
@@ -97,7 +97,7 @@ test("tool-first entry, bookmarks and local disclosures are truthful and base-aw
     "_blank",
   );
   for (const name of ["privacy", "notices"]) {
-    const response = await request.get(`./${name}.html`);
+    const response = await request.get(`./${name}/`);
     expect(response.status()).toBe(200);
     expect(await response.text()).not.toContain("%BASE_PATH%");
   }

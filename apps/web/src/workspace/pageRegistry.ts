@@ -22,9 +22,9 @@ export const pageRegistry = [
     path: "",
     source: "react",
     legacyHash: "#/",
-    title: "Free PDF Tools: Merge, Split, Fill & Sign PDFs - PDFBurrow",
+    title: "PDFBurrow - Free PDF Tools Without Uploads",
     description:
-      "Merge and split PDFs, fill forms, sign documents, remove pages or convert images to PDF for free. Files stay in your browser. No uploads or signup.",
+      "Merge, split, annotate and sign PDFs in your browser with PDFBurrow. Fill forms, remove pages or convert JPG and PNG images to PDF. No uploads or signup.",
     indexable: true,
     schema: { type: "WebSite", name: "PDFBurrow" },
   },

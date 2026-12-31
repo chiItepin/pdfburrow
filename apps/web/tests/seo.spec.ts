@@ -4,7 +4,7 @@ import { navigateToTool } from "./fixtures/workspaceNavigation";
 const basePath = process.env.PDFBURROW_BASE_PATH ?? "/";
 const siteOrigin = process.env.PDFBURROW_SITE_ORIGIN ?? "https://pdfburrow.com";
 const pages = [
-  ["", "Home"],
+  ["", "Free PDF tools"],
   ["forms/", "Fill & sign"],
   ["sign/", "Sign & annotate PDF"],
   ["seal/", "Personal seal"],
