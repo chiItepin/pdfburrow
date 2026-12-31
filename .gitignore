@@ -6,6 +6,7 @@ dist/
 .prerender-*/
 *.tsbuildinfo
 .rush/
+.wrangler/
 rush-logs/
 playwright-report/
 test-results/

@@ -72,7 +72,7 @@ export const recordReleaseEvidence = async () => {
     throw new Error("Build the complete licensed artifact before collecting release evidence.");
   }
   const basePath = JSON.parse(await readFile(resolve(outputDirectory, "base-path.json"), "utf8"));
-  if (basePath !== (process.env.PDFBURROW_BASE_PATH ?? "/pdfburrow/")) {
+  if (basePath !== (process.env.PDFBURROW_BASE_PATH ?? "/")) {
     throw new Error("The browser-test base path does not match the built artifact.");
   }
   const { stdout, stderr } = await execute(
@@ -138,7 +138,7 @@ export const recordReleaseEvidence = async () => {
         : []),
       "Contributor licensing-rights review is unverified.",
     ],
-    pending: ["Exact release commit/tag selection and protected-environment owner approval."],
+    pending: ["Verification of the published main commit."],
     licenses,
   };
   await writeFile(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`);

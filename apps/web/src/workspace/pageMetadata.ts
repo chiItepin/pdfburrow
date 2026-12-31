@@ -28,6 +28,8 @@ export const structuredData = (page: PageDefinition, basePath: string, origin: s
   }
   return {
     ...common,
+    isAccessibleForFree: true,
+    isPartOf: { "@type": "WebSite", name: "PDFBurrow", url: `${origin}${basePath}` },
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Web browser",
     browserRequirements: "Requires JavaScript, module workers, and local file support.",

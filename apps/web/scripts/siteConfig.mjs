@@ -1,5 +1,5 @@
-export const basePath = process.env.PDFBURROW_BASE_PATH ?? "/pdfburrow/";
-export const siteOrigin = process.env.PDFBURROW_SITE_ORIGIN ?? "https://chiitepin.github.io";
+export const basePath = process.env.PDFBURROW_BASE_PATH ?? "/";
+export const siteOrigin = process.env.PDFBURROW_SITE_ORIGIN ?? "https://pdfburrow.com";
 
 if (!/^\/(?:[a-zA-Z0-9_-]+\/)*$/u.test(basePath)) {
   throw new Error("PDFBURROW_BASE_PATH must be / or a slash-delimited path such as /pdfburrow/.");

@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { navigateToTool } from "./fixtures/workspaceNavigation";
 
-const basePath = process.env.PDFBURROW_BASE_PATH ?? "/pdfburrow/";
-const siteOrigin = process.env.PDFBURROW_SITE_ORIGIN ?? "https://chiitepin.github.io";
+const basePath = process.env.PDFBURROW_BASE_PATH ?? "/";
+const siteOrigin = process.env.PDFBURROW_SITE_ORIGIN ?? "https://pdfburrow.com";
 const pages = [
   ["", "Home"],
   ["forms/", "Fill & sign"],
@@ -12,10 +12,12 @@ const pages = [
   ["split/", "Split / Extract"],
   ["remove/", "Remove pages"],
   ["images/", "Images to PDF"],
-  ["privacy.html", "Your documents stay on your device"],
-  ["notices.html", "Licenses and notices"],
-  ["limits.html", "Provisional workload limits"],
+  ["privacy/", "Your documents stay on your device"],
+  ["notices/", "Licenses and notices"],
+  ["limits/", "Provisional workload limits"],
 ] as const;
+
+const isDisclosure = (path: string) => ["privacy/", "notices/", "limits/"].includes(path);
 
 test("search pages contain readable content, crawlable links and unique metadata without JavaScript", async ({
   browser,
@@ -51,7 +53,7 @@ test("search pages contain readable content, crawlable links and unique metadata
       );
       await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary");
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
-      if (!path.endsWith(".html")) {
+      if (!isDisclosure(path)) {
         await expect(page.locator("noscript p")).toBeVisible();
         await expect(page.locator("noscript p")).toContainText("Enable JavaScript");
         await expect(page.getByText("Your theme could not be saved", { exact: false })).toHaveCount(
@@ -115,18 +117,18 @@ test("direct tool URLs survive refresh, stay local and keep metadata synchronize
   const failures: string[] = [];
   page.on("pageerror", (error) => failures.push(error.message));
   page.on("requestfailed", (request) => failures.push(request.url()));
-  for (const [path, heading] of pages.filter(([path]) => path !== "" && !path.endsWith(".html"))) {
+  for (const [path, heading] of pages.filter(([path]) => path !== "" && !isDisclosure(path))) {
     await page.goto(`./${path}`);
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading);
     await expect(page.locator('input[type="file"]').first()).toBeAttached();
     await expect(page.getByRole("link", { name: "Privacy", exact: true })).toHaveAttribute(
       "href",
-      `${basePath}privacy.html`,
+      `${basePath}privacy/`,
     );
     await expect(page.getByRole("link", { name: "Workload limits", exact: true })).toHaveAttribute(
       "href",
-      `${basePath}limits.html`,
+      `${basePath}limits/`,
     );
     expect(
       await page.evaluate(() =>

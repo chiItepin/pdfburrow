@@ -24,8 +24,8 @@ npm run setup
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173/pdfburrow/` and choose **Merge PDFs**, or bookmark
-`http://127.0.0.1:5173/pdfburrow/merge/`. Select **Add PDFs** or drop files, wait
+Open `http://127.0.0.1:5173/` and choose **Merge PDFs**, or bookmark
+`http://127.0.0.1:5173/merge/`. Select **Add PDFs** or drop files, wait
 for validation, arrange them with Move up/down or drag, and select
 **Merge PDFs**. **Download PDF** appears
 after generation; downloads never start automatically.
@@ -600,7 +600,7 @@ development servers on ports 4173 and 4174. Concurrent worktrees can select dist
 Pull requests run `npm run check` in a read-only, non-deploying workflow. This
 includes preparation-owner lint rules and acceptance/rejection checks for every
 PDF preparation policy. Adding a policy without compatibility expectations fails
-the check. Pages publication remains tag-driven; this workflow does not configure
+the check. Cloudflare deploys automatically on pushes to `main`; the PR workflow does not configure
 required merge checks or change repository permissions.
 
 Tests inspect real output counts/order, all page boxes/rotation, decoded
@@ -624,17 +624,17 @@ offline startup, persistence, or a PWA.
 On success it writes `apps/web/dist/release-evidence.json` with per-file SHA-256
 hashes, a combined artifact digest, commit/dirty-worktree status, host and browser
 versions, fixture hashes, request traces, test outcomes, disclosed evidence gaps,
-and pending approval gates.
-Report schema version 2 separates nonblocking `evidenceGaps` from approval-related
+and pending publication checks.
+Report schema version 2 separates nonblocking `evidenceGaps` from verification-related
 `pending` entries and identifies the `experimental` release policy.
 It rejects a base-path mismatch or artifact mutation during collection and removes
 stale evidence before running. A rebuild removes old evidence. The report always
-states that owner approval remains required and device calibration and contributor-rights
+states that device calibration and contributor-rights
 review remain unverified under the experimental policy;
 passing these synthetic scenarios is not a universal non-egress proof.
-Browser/output and privacy suites are development diagnostics, not tagged Pages
+Browser/output and privacy suites are development diagnostics, not Worker
 publication gates. Delivery retains format/type/lint/unit checks, the static build,
-distributed notices, exact provenance, and protected owner approval.
+distributed notices, and commit tracking in Workers Builds.
 
 Every build generates `LICENSE.txt`, `third-party-notices.txt`, and
 `license-inventory.json` from actual emitted JavaScript inputs, retained legal
@@ -692,20 +692,20 @@ npm run build
 npm run preview
 ```
 
-The default base is `/pdfburrow/`. The production output is `apps/web/dist`.
+The default base is `/`. The production output is `apps/web/dist`.
 The preview server gives built assets a ten-minute cache lifetime, like a static
 host, so warmed-worker network-blocking checks use the real browser cache.
 HTML/disclosures and all development files remain uncached; no service worker is added.
-For a future custom-domain root:
+For a self-hosted subpath:
 
 ```sh
-PDFBURROW_BASE_PATH=/ PDFBURROW_SITE_ORIGIN=https://your-domain.example npm run build
-PDFBURROW_BASE_PATH=/ PDFBURROW_SITE_ORIGIN=https://your-domain.example npm run test:browser
-PDFBURROW_BASE_PATH=/ PDFBURROW_SITE_ORIGIN=https://your-domain.example npm run preview
+PDFBURROW_BASE_PATH=/pdfburrow/ PDFBURROW_SITE_ORIGIN=https://your-domain.example npm run build
+PDFBURROW_BASE_PATH=/pdfburrow/ PDFBURROW_SITE_ORIGIN=https://your-domain.example npm run test:browser
+PDFBURROW_BASE_PATH=/pdfburrow/ PDFBURROW_SITE_ORIGIN=https://your-domain.example npm run preview
 ```
 
 Build and preview must use the same base; preview rejects a mismatch. A plain
-`npm run build` restores the default subpath output. Worker URLs resolve beside
+`npm run build` restores the default root output. Worker URLs resolve beside
 the emitted modules under `assets/`; build scripts explicitly bundle each worker
 and keep generation and preview capability entries separate and lazy.
 
@@ -746,16 +746,15 @@ legacy hash bookmarks. Theme preferences, responsive layouts, and browser capabi
 checks use matching server snapshots during hydration before reading browser state,
 so the initial HTML is reused without false unsupported-browser warnings.
 
-`PDFBURROW_SITE_ORIGIN` defaults to `https://chiitepin.github.io` and must be an
+`PDFBURROW_SITE_ORIGIN` defaults to `https://pdfburrow.com` and must be an
 HTTPS origin with no trailing slash, path, credentials, query, or fragment.
 Together with `PDFBURROW_BASE_PATH`, it controls canonical and sitemap URLs.
-The Pages workflow reads both from the actual Pages configuration, including custom
-domains. Self-hosted builds must set their own origin rather than canonicalizing
+Self-hosted builds must set their own origin rather than canonicalizing
 to the upstream site.
 
 Search engines read `robots.txt` only at the origin root. The generated file works
 directly for root deployments; for a project subpath such as `/pdfburrow/`, submit
-`https://chiitepin.github.io/pdfburrow/sitemap.xml` in the site's search-console
+the corresponding sitemap URL in the site's search-console
 property or reference it from the origin owner's root `robots.txt`. Do not deploy
 a blocking root robots policy. Sitemap submission and live indexing require a
 published, reachable site and owner-controlled search-console access; a local build
@@ -767,11 +766,10 @@ The build includes the project license and third-party redistribution notices;
 contributor rights still require owner confirmation before release. The shadcn
 attribution is retained in `packages/core-ui/NOTICE.txt`.
 
-Releases: read [RELEASING.md](RELEASING.md) before tagging or changing GitHub Pages
-delivery. It owns candidate qualification, owner approval, and publication verification.
+See [RELEASING.md](RELEASING.md) for Cloudflare Worker delivery, verification and recovery.
 
 No backend, analytics, document persistence, or Office engine is included.
 On-device processing is the primary product promise; it does not
-imply offline availability or an absence of hosting requests. Licensing, privacy,
-and owner approval for every release commit are governed by
+imply offline availability or an absence of hosting requests. For the original
+licensing and privacy decisions, see
 [Decide licensing, privacy claims, and release readiness](https://github.com/chiItepin/pdfburrow/issues/7).
