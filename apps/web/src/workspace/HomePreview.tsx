@@ -1,73 +1,118 @@
-import { Button } from "@repo/core-ui";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react";
-import { formPreviewSources, renderPdfPagePreview } from "./previewRenderers";
-import { pdfLimits } from "./resourcePolicy";
-import type { useInputDraft } from "./useInputDraft";
-import { usePreviews } from "./usePreviews";
+import { Button, DialogFooter } from "@repo/core-ui";
+import type { DocumentEditor } from "./useDocumentSession";
+import { Check, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
 
-const renderPage = async (file: File, signal: AbortSignal, id: string) => {
-  if (!id.startsWith("preview:")) {
-    return renderPdfPagePreview(file, signal, id);
-  }
-  const { previewPdfPage } = await import("@repo/pdf-engine/preview");
+export const HomePageSelection = ({
+  preview,
+  editor,
+  onSplit,
+}: {
+  preview: NonNullable<DocumentEditor["preview"]>;
+  editor: DocumentEditor;
+  onSplit: (pages: readonly number[]) => void;
+}) => {
+  const { action, locked, pages, toggle, choose } = editor;
+  const removingAll = action === "remove" && pages.length === preview.count;
+  const apply = action === "remove" ? editor.removePages : editor.extractPages;
   return (
-    await previewPdfPage(
-      file,
-      signal,
-      Number(id.slice(8)),
-      { inputBytes: pdfLimits.perInputBytes },
-      1200,
-    )
-  ).blob;
+    <>
+      <HomePreview preview={preview} locked={locked} selection={{ pages, toggle }} />
+      <p aria-live="polite" className="max-h-20 overflow-auto text-sm">
+        {action === "remove" ? "Remove" : "Keep only"}: {pages.join(", ") || "No pages selected"}
+      </p>
+      {removingAll && <p>Keep at least one page.</p>}
+      {!locked && (
+        <DialogFooter>
+          {action === "selected" && (
+            <Button className="mr-auto px-0 text-sm" variant="link" onClick={() => onSplit(pages)}>
+              More split options
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => choose(null)}>
+            Cancel
+          </Button>
+          <Button disabled={!pages.length || removingAll} onClick={() => void apply(pages)}>
+            Apply
+          </Button>
+        </DialogFooter>
+      )}
+    </>
+  );
 };
 
 export const HomePreview = ({
-  draft,
-  page,
-  onPage,
-  selected,
-  onToggle,
+  preview,
+  selection,
   locked,
 }: {
-  draft: ReturnType<typeof useInputDraft>;
-  page: number;
-  onPage: (page: number) => void;
-  selected: readonly number[] | null;
-  onToggle: (page: number) => void;
+  preview: NonNullable<DocumentEditor["preview"]>;
   locked: boolean;
+  selection?: { pages: readonly number[]; toggle: (page: number) => void };
 }) => {
-  const count = draft.pageCount;
-  const start = Math.max(1, Math.min(page - 2, count - 4));
-  const visible = Array.from({ length: Math.min(count, 5) }, (_, i) => start + i);
-  const id = `preview:${page}`;
-  const { thumbnails, retry } = usePreviews(
-    [id, ...visible.map(String)],
-    draft.files.get,
-    locked,
-    renderPage,
-    draft.inputs[0]?.id,
-    formPreviewSources(draft.inputs),
-  );
-  const image = thumbnails.get(id);
+  const { count, page, setPage: onPage, zoom, image, thumbnails } = preview;
   return (
     <div className="min-w-0">
       <div className="rounded-lg border bg-muted/50 p-3">
-        <div className="flex h-[min(52dvh,42rem)] items-center justify-center">
+        <div
+          role="group"
+          aria-label="Preview zoom"
+          className="mb-2 flex items-center justify-end gap-1"
+        >
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Zoom out"
+            title="Zoom out"
+            disabled={locked || !preview.zoomOut}
+            onClick={() => preview.zoomOut?.()}
+          >
+            <ZoomOut />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="min-w-20 text-sm tabular-nums"
+            aria-label="Fit page"
+            title="Fit page"
+            disabled={locked}
+            onClick={preview.fit}
+          >
+            <span aria-live="polite">{zoom === 100 ? "Fit page" : `${zoom}%`}</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Zoom in"
+            title="Zoom in"
+            disabled={locked || !preview.zoomIn}
+            onClick={() => preview.zoomIn?.()}
+          >
+            <ZoomIn />
+          </Button>
+        </div>
+        <div
+          key={page}
+          role="region"
+          aria-label="Page preview"
+          tabIndex={zoom > 100 ? 0 : -1}
+          className={`flex min-w-0 overflow-auto focus-visible:ring-2 focus-visible:ring-ring ${selection ? "h-[28dvh]" : "h-[min(52dvh,42rem)]"}`}
+        >
           {image?.state === "ready" ? (
             <img
               src={image.url}
               alt={`Preview of page ${page}`}
-              className="max-h-full max-w-full border shadow-sm"
+              className="m-auto flex-none border shadow-sm"
+              style={{ maxWidth: `${zoom}%`, maxHeight: `${zoom}%` }}
             />
           ) : image?.state === "error" ? (
-            <div className="space-y-2 text-center text-sm">
+            <div className="m-auto space-y-2 text-center text-sm">
               <p>{image.message}</p>
-              <Button variant="outline" disabled={locked} onClick={() => retry(id)}>
+              <Button variant="outline" disabled={locked} onClick={preview.retry}>
                 Retry preview
               </Button>
             </div>
           ) : (
-            <p className="text-sm">{locked ? "Preview paused" : "Preparing preview…"}</p>
+            <p className="m-auto text-sm">{locked ? "Preview paused" : "Preparing preview…"}</p>
           )}
         </div>
         <div className="mt-2 flex items-center justify-center gap-4 text-sm">
@@ -95,8 +140,7 @@ export const HomePreview = ({
         </div>
       </div>
       <nav aria-label="Page thumbnails" className="mt-3 flex justify-center gap-1">
-        {visible.map((number) => {
-          const thumb = thumbnails.get(String(number));
+        {thumbnails.map(({ number, image: thumb }) => {
           return (
             <Button
               key={number}
@@ -104,10 +148,10 @@ export const HomePreview = ({
               variant="ghost"
               className="h-auto w-[18%] max-w-16 flex-col gap-1 border border-transparent p-1 text-xs aria-pressed:border-foreground aria-pressed:bg-muted"
               aria-label={`Page ${number}`}
-              aria-pressed={selected ? selected.includes(number) : number === page}
+              aria-pressed={selection ? selection.pages.includes(number) : number === page}
               aria-current={number === page ? "page" : undefined}
               disabled={locked}
-              onClick={() => (selected ? onToggle(number) : onPage(number))}
+              onClick={() => (selection ? selection.toggle(number) : onPage(number))}
             >
               <span className="flex aspect-[3/4] w-full items-center justify-center">
                 {thumb?.state === "ready" && (
@@ -115,7 +159,9 @@ export const HomePreview = ({
                 )}
               </span>
               <span className="flex items-center gap-1">
-                {selected?.includes(number) && <Check aria-hidden="true" className="size-3" />}
+                {selection?.pages.includes(number) && (
+                  <Check aria-hidden="true" className="size-3" />
+                )}
                 {number}
               </span>
             </Button>

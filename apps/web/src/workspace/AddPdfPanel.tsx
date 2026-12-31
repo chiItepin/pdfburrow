@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Button, Input, NativeSelect, NativeSelectOption } from "@repo/core-ui";
+import { Button, DialogFooter, Input, NativeSelect, NativeSelectOption } from "@repo/core-ui";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { fileAdditionError } from "./resourcePolicy";
 
@@ -46,10 +46,7 @@ export const AddPdfPanel = ({
     }
   };
   return (
-    <fieldset
-      disabled={locked}
-      className="col-span-full min-w-0 space-y-3 rounded-lg border bg-muted/40 p-3 text-sm"
-    >
+    <fieldset disabled={locked} className="min-w-0 space-y-4 text-sm">
       <Input
         type="file"
         multiple
@@ -64,16 +61,19 @@ export const AddPdfPanel = ({
           currentTarget.value = "";
         }}
       />
-      <Button variant="outline" size="sm" onClick={() => picker.current?.click()}>
+      <Button variant="outline" className="w-full" onClick={() => picker.current?.click()}>
         Choose PDFs
       </Button>
       {error && <p role="alert">{error}</p>}
       {items.length > 0 && (
         <>
-          <ol className="space-y-2">
+          <ol className="max-h-[35dvh] space-y-2 overflow-y-auto p-1">
             {items.map(({ id, name }, i) => (
-              <li key={id} className="border-b pb-1">
-                <p className="break-all">
+              <li
+                key={id}
+                className="flex flex-wrap items-center justify-between gap-2 border-b pb-1"
+              >
+                <p className="min-w-24 flex-1 break-all">
                   {i + 1}. {name}
                 </p>
                 <div className="flex gap-1">
@@ -111,38 +111,42 @@ export const AddPdfPanel = ({
               </li>
             ))}
           </ol>
-          <NativeSelect
-            aria-label="Insert PDFs"
-            value={position}
-            onChange={(event) => setPosition(Number(event.target.value))}
-          >
-            <NativeSelectOption value={pageCount}>At the end</NativeSelectOption>
-            <NativeSelectOption value={0}>At the start</NativeSelectOption>
-            {Array.from({ length: pageCount - 1 }, (_, i) => (
-              <NativeSelectOption key={i} value={i + 1}>
-                After page {i + 1}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>Insert PDFs</span>
+            <NativeSelect
+              aria-label="Insert PDFs"
+              value={position}
+              onChange={(event) => setPosition(Number(event.target.value))}
+            >
+              <NativeSelectOption value={pageCount}>At the end</NativeSelectOption>
+              <NativeSelectOption value={0}>At the start</NativeSelectOption>
+              {Array.from({ length: pageCount - 1 }, (_, i) => (
+                <NativeSelectOption key={i} value={i + 1}>
+                  After page {i + 1}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
         </>
       )}
-      <div className="flex flex-wrap gap-1">
-        <Button
-          size="sm"
-          disabled={!items.length}
-          onClick={() =>
-            void apply(
-              items.map((item) => files.current.get(item.id)!),
-              position,
-            )
-          }
-        >
-          Apply
-        </Button>
-        <Button size="sm" variant="ghost" onClick={cancel}>
-          Cancel
-        </Button>
-      </div>
+      {!locked && (
+        <DialogFooter>
+          <Button variant="outline" onClick={cancel}>
+            Cancel
+          </Button>
+          <Button
+            disabled={!items.length}
+            onClick={() =>
+              void apply(
+                items.map((item) => files.current.get(item.id)!),
+                position,
+              )
+            }
+          >
+            Apply
+          </Button>
+        </DialogFooter>
+      )}
     </fieldset>
   );
 };

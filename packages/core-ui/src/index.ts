@@ -32,6 +32,14 @@ export { Toaster } from "./primitives/Sonner";
 export { toast } from "sonner";
 export { ConfirmDiscard } from "./components/ConfirmDiscard";
 export { ModalDialog } from "./components/ModalDialog";
+export {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "./primitives/Dialog";
 export { PageFrame } from "./components/PageFrame";
 export { FileDropzone } from "./components/FileDropzone";
 export { cn } from "./lib/utils";

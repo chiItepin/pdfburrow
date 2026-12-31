@@ -6,24 +6,21 @@ import type { ToolRoute } from "./routes";
 import { routePath } from "./routes";
 import { siteBasePath } from "./site";
 import { toolCatalog } from "./tools";
-import type { useHomePdf } from "./useHomePdf";
+import type { DocumentEditor } from "./useDocumentSession";
 import { useHydrated } from "./useHydrated";
 import { HomeEditor } from "./HomeEditor";
-import type { useDocumentWorkspace } from "./useDocumentWorkspace";
 
 export const HomeWorkspace = ({
   home,
-  workspace,
   onNavigate,
 }: {
-  home: ReturnType<typeof useHomePdf>["selection"];
-  workspace: ReturnType<typeof useDocumentWorkspace>;
+  home: DocumentEditor;
   onNavigate: (route: ToolRoute, pages?: readonly number[]) => void;
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
   if (home.name) {
-    return <HomeEditor home={home} workspace={workspace} onNavigate={onNavigate} />;
+    return <HomeEditor editor={home} onNavigate={onNavigate} />;
   }
   return (
     <section className="@container py-6 md:py-8" aria-labelledby="home-heading">
@@ -41,7 +38,7 @@ export const HomeWorkspace = ({
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => {
           event.preventDefault();
-          home.select(event.dataTransfer.files);
+          home.open(event.dataTransfer.files);
         }}
       >
         <PaperTray />
@@ -60,7 +57,7 @@ export const HomeWorkspace = ({
           aria-label="Choose a PDF file"
           onChange={({ currentTarget }) => {
             if (currentTarget.files?.length) {
-              home.select(currentTarget.files);
+              home.open(currentTarget.files);
             }
             currentTarget.value = "";
           }}

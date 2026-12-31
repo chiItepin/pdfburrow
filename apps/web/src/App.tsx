@@ -85,7 +85,7 @@ export const App = ({ initialRoute }: { initialRoute?: ToolRoute }) => {
                   ) : route === "images" ? (
                     <ImageWorkspace key={workspace.draft.revision} workspace={workspace} />
                   ) : route === "home" ? (
-                    <HomeWorkspace home={home} workspace={workspace} onNavigate={navigate} />
+                    <HomeWorkspace home={home} onNavigate={navigate} />
                   ) : (
                     <ToolIntroduction onNavigate={navigate} />
                   )}
