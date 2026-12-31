@@ -41,5 +41,5 @@ export const useHomePdf = () => {
       setError(result.message);
     }
   };
-  return { selection: { name, error, select, clear }, handoff };
+  return { selection: { name, error, select, clear, file }, handoff };
 };
