@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { appDirectory, outputDirectory } from "./buildOptions.mjs";
@@ -17,6 +17,7 @@ const escapeHtml = (value) =>
 /** @param {ReturnType<import("../src/workspace/pageMetadata.ts").pageMetadata>} metadata @param {unknown} schema */
 const renderMetadata = ({ title, description, url, robots }, schema) => `
     <title>${escapeHtml(title)}</title>
+    <link rel="icon" type="image/svg+xml" href="${basePath}favicon.svg" />
     <meta name="description" content="${escapeHtml(description)}" />
     <meta name="robots" content="${robots}" />
     <link rel="canonical" href="${escapeHtml(url)}" />
@@ -39,6 +40,10 @@ const renderMetadata = ({ title, description, url, robots }, schema) => `
 
 export const writeStaticPages = async () => {
   await mkdir(outputDirectory, { recursive: true });
+  await copyFile(
+    new URL("../public/favicon.svg", import.meta.url),
+    join(outputDirectory, "favicon.svg"),
+  );
   const temporary = await mkdtemp(join(appDirectory, ".prerender-"));
   const renderer = join(temporary, "render.cjs");
   try {

@@ -127,6 +127,8 @@ test("new page definitions control paths, schemas and indexing without route-nam
     name: tool.schema.name,
     url: "https://pdf.example/rotate.html",
     description: tool.description,
+    isAccessibleForFree: true,
+    isPartOf: { "@type": "WebSite", name: "PDFBurrow", url: "https://pdf.example/" },
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Web browser",
     browserRequirements: "Requires JavaScript, module workers, and local file support.",

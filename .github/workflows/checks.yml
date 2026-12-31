@@ -30,3 +30,18 @@ jobs:
 
       - name: Check the pull request
         run: npm run check
+
+      - name: Verify legacy disclosure redirects on the local Worker
+        run: |
+          npx --yes wrangler@4.177.0 dev --local --port 8787 --no-infer-origin-from-routes &
+          worker=$!
+          trap 'kill "$worker"' EXIT
+          origin=http://127.0.0.1:8787
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused "$origin/" -o /dev/null
+          for page in privacy limits notices; do
+            query='?source=bookmark&ref=a%20b'
+            actual=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$origin/$page.html$query")
+            echo "$page.html: $actual"
+            test "$actual" = "301 $origin/$page/$query"
+            curl -fsS "$origin/$page/" -o /dev/null
+          done

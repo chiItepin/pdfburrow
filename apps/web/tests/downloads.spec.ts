@@ -26,7 +26,7 @@ test.beforeAll(async () => {
         name: "use-production-bundle-worker",
         setup(builder) {
           builder.onResolve({ filter: /^@repo\/pdf-engine\/bundle$/ }, () => ({
-            path: `${process.env.PDFBURROW_BASE_PATH ?? "/pdfburrow/"}assets/bundle.js`,
+            path: `${process.env.PDFBURROW_BASE_PATH ?? "/"}assets/bundle.js`,
             external: true,
           }));
         },

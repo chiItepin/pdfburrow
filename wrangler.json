@@ -1,0 +1,12 @@
+{
+  "name": "pdfburrow",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "pdfburrow.com", "custom_domain": true },
+    { "pattern": "www.pdfburrow.com", "custom_domain": true }
+  ]
+}

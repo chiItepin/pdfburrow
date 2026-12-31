@@ -70,7 +70,7 @@ use React, TypeScript, shadcn/ui, and a small esbuild build; do not add Vite.
   must have explicit acceptance and rejection expectations in
   `tests/preparationPolicies.test.mjs`, including required-content rejection.
   The non-deploying pull-request workflow runs `npm run check`, including these
-  ownership rules and policy expectations. Pages publication stays tag-driven.
+  ownership rules and policy expectations. Only pushes to `main` deploy the Worker.
   Do not combine preview libraries and PDF generation in an eager root barrel.
   `@repo/pdf-engine/selection` is a lightweight, React-free planner shared by the
   split settings preview and worker; it does not load PDF libraries on the main thread.

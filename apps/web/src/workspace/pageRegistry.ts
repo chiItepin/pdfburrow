@@ -22,9 +22,9 @@ export const pageRegistry = [
     path: "",
     source: "react",
     legacyHash: "#/",
-    title: "PDFBurrow - Free PDF tools, no uploads",
+    title: "Free PDF Tools: Merge, Split, Fill & Sign PDFs - PDFBurrow",
     description:
-      "Fill PDF forms, sign and annotate PDFs, merge files, split or remove pages, or convert images to PDF in your browser. Free local tools with no uploads and no signup.",
+      "Merge and split PDFs, fill forms, sign documents, remove pages or convert images to PDF for free. Files stay in your browser. No uploads or signup.",
     indexable: true,
     schema: { type: "WebSite", name: "PDFBurrow" },
   },
@@ -107,7 +107,7 @@ export const pageRegistry = [
   },
   {
     route: "privacy",
-    path: "privacy.html",
+    path: "privacy/",
     source: "html",
     template: "privacy.html",
     title: "Privacy - PDFBurrow",
@@ -118,7 +118,7 @@ export const pageRegistry = [
   },
   {
     route: "notices",
-    path: "notices.html",
+    path: "notices/",
     source: "html",
     template: "notices.html",
     title: "Licenses and notices - PDFBurrow",
@@ -129,7 +129,7 @@ export const pageRegistry = [
   },
   {
     route: "limits",
-    path: "limits.html",
+    path: "limits/",
     source: "html",
     template: "limits.html",
     title: "Workload limits - PDFBurrow",

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const basePath = process.env.PDFBURROW_BASE_PATH ?? "/pdfburrow/";
+const basePath = process.env.PDFBURROW_BASE_PATH ?? "/";
 const previewPort = Number(process.env.PDFBURROW_TEST_PORT ?? 4173);
 const developmentPort = Number(process.env.PDFBURROW_TEST_DEV_PORT ?? 4174);
 if (

@@ -77,6 +77,7 @@ export const buildApplication = async () => {
     copyPreviewAssets(),
   ]);
   await writeFile(`${outputDirectory}/base-path.json`, JSON.stringify(basePath));
+  await copyFile(new URL("../public/_redirects", import.meta.url), `${outputDirectory}/_redirects`);
 };
 
 export const watchApplication = async () => {
