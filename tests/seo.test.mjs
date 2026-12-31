@@ -32,6 +32,24 @@ test("registered pages have unique routes, public paths, output files and existi
 for (const basePath of ["/", "/pdfburrow/", "/nested/tools/"]) {
   test(`registry paths, metadata and routing agree under ${basePath}`, () => {
     const origin = "https://pdf.example";
+    const site = structuredData(getPage("home"), basePath, origin);
+    const tools = pageRegistry.filter(
+      (page) => page.indexable && page.schema?.type === "SoftwareApplication",
+    );
+    assert.equal(site.hasPart.length, tools.length);
+    for (const tool of tools) {
+      const app = structuredData(tool, basePath, origin);
+      assert.equal(app.isPartOf["@id"], site["@id"]);
+      assert.deepEqual(
+        site.hasPart.find((part) => part.url === app.url),
+        {
+          "@id": app["@id"],
+          "@type": app["@type"],
+          name: app.name,
+          url: app.url,
+        },
+      );
+    }
     for (const page of pageRegistry) {
       const path = pagePath(page, basePath);
       const metadata = pageMetadata(page, basePath, origin);
@@ -124,11 +142,17 @@ test("new page definitions control paths, schemas and indexing without route-nam
   assert.deepEqual(structuredData(tool, "/", "https://pdf.example"), {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
+    "@id": "https://pdf.example/rotate.html#app",
     name: tool.schema.name,
     url: "https://pdf.example/rotate.html",
     description: tool.description,
     isAccessibleForFree: true,
-    isPartOf: { "@type": "WebSite", name: "PDFBurrow", url: "https://pdf.example/" },
+    isPartOf: {
+      "@type": "WebSite",
+      "@id": "https://pdf.example/#website",
+      name: "PDFBurrow",
+      url: "https://pdf.example/",
+    },
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Web browser",
     browserRequirements: "Requires JavaScript, module workers, and local file support.",

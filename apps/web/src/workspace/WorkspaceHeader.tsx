@@ -98,7 +98,7 @@ export const WorkspaceHeader = ({
                 tabIndex={-1}
                 className="rounded-sm text-sm leading-snug focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring md:text-base"
               >
-                {toolCatalog.title(route)}
+                {route === "home" ? "Free PDF tools" : toolCatalog.title(route)}
               </h1>
             </BreadcrumbPage>
           </BreadcrumbItem>

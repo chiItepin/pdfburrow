@@ -23,7 +23,9 @@ test("sidebar and page breadcrumbs identify every tool without a top navigation 
     "Home",
   ]) {
     await navigateToTool(page, name);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      name === "Home" ? "Free PDF tools" : name,
+    );
     await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
     await expect(page.locator("header").getByRole("navigation")).toHaveCount(1);
     await openToolSidebar(page);
