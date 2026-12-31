@@ -1,7 +1,8 @@
-import { useRef } from "react";
+import { useRef, type RefObject } from "react";
 
-export const useMenubarAction = () => {
-  const trigger = useRef<HTMLButtonElement>(null);
+export const useMenubarAction = (external?: RefObject<HTMLButtonElement | null>) => {
+  const local = useRef<HTMLButtonElement>(null);
+  const trigger = external ?? local;
   const pending = useRef<(() => void) | null>(null);
   return {
     trigger,

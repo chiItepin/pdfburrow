@@ -1,6 +1,8 @@
 import { Button, DialogFooter } from "@repo/core-ui";
 import type { DocumentEditor } from "./useDocumentSession";
-import { Check, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
+import { previewCommands } from "./homeCommands";
+import { ZoomControls } from "./HomeMenubar";
 
 export const HomePageSelection = ({
   preview,
@@ -16,7 +18,12 @@ export const HomePageSelection = ({
   const apply = action === "remove" ? editor.removePages : editor.extractPages;
   return (
     <>
-      <HomePreview preview={preview} locked={locked} selection={{ pages, toggle }} />
+      <HomePreview
+        preview={preview}
+        view={previewCommands(preview, locked)}
+        locked={locked}
+        selection={{ pages, toggle }}
+      />
       <p aria-live="polite" className="max-h-20 overflow-auto text-sm">
         {action === "remove" ? "Remove" : "Keep only"}: {pages.join(", ") || "No pages selected"}
       </p>
@@ -42,59 +49,30 @@ export const HomePageSelection = ({
 
 export const HomePreview = ({
   preview,
+  view,
   selection,
   locked,
 }: {
   preview: NonNullable<DocumentEditor["preview"]>;
+  view: ReturnType<typeof previewCommands>;
   locked: boolean;
   selection?: { pages: readonly number[]; toggle: (page: number) => void };
 }) => {
   const { count, page, setPage: onPage, zoom, image, thumbnails } = preview;
+  const scrollTabIndex = zoom > 100 || preview.fitWidth ? 0 : -1;
   return (
     <div className="min-w-0">
       <div className="rounded-lg border bg-muted/50 p-3">
-        <div
-          role="group"
-          aria-label="Preview zoom"
-          className="mb-2 flex items-center justify-end gap-1"
-        >
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Zoom out"
-            title="Zoom out"
-            disabled={locked || !preview.zoomOut}
-            onClick={() => preview.zoomOut?.()}
-          >
-            <ZoomOut />
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="min-w-20 text-sm tabular-nums"
-            aria-label="Fit page"
-            title="Fit page"
-            disabled={locked}
-            onClick={preview.fit}
-          >
-            <span aria-live="polite">{zoom === 100 ? "Fit page" : `${zoom}%`}</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Zoom in"
-            title="Zoom in"
-            disabled={locked || !preview.zoomIn}
-            onClick={() => preview.zoomIn?.()}
-          >
-            <ZoomIn />
-          </Button>
-        </div>
+        {selection && (
+          <div className="mb-2 flex justify-end">
+            <ZoomControls view={view} label={preview.zoomLabel} />
+          </div>
+        )}
         <div
           key={page}
           role="region"
           aria-label="Page preview"
-          tabIndex={zoom > 100 ? 0 : -1}
+          tabIndex={scrollTabIndex}
           className={`flex min-w-0 overflow-auto focus-visible:ring-2 focus-visible:ring-ring ${selection ? "h-[28dvh]" : "h-[min(52dvh,42rem)]"}`}
         >
           {image?.state === "ready" ? (
@@ -102,7 +80,11 @@ export const HomePreview = ({
               src={image.url}
               alt={`Preview of page ${page}`}
               className="m-auto flex-none border shadow-sm"
-              style={{ maxWidth: `${zoom}%`, maxHeight: `${zoom}%` }}
+              style={
+                preview.fitWidth
+                  ? { width: `${zoom}%`, maxWidth: "none" }
+                  : { maxWidth: `${zoom}%`, maxHeight: `${zoom}%` }
+              }
             />
           ) : image?.state === "error" ? (
             <div className="m-auto space-y-2 text-center text-sm">
@@ -119,9 +101,9 @@ export const HomePreview = ({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Previous page"
-            disabled={locked || page === 1}
-            onClick={() => onPage(page - 1)}
+            aria-label={view.previous.label}
+            disabled={!view.previous.enabled}
+            onClick={view.previous.execute}
           >
             <ChevronLeft />
           </Button>
@@ -131,9 +113,9 @@ export const HomePreview = ({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Next page"
-            disabled={locked || page === count}
-            onClick={() => onPage(page + 1)}
+            aria-label={view.next.label}
+            disabled={!view.next.enabled}
+            onClick={view.next.execute}
           >
             <ChevronRight />
           </Button>

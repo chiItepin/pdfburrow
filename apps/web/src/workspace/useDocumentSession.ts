@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createStore, useStore } from "zustand";
 import type { PdfOutput } from "@repo/pdf-engine";
-import { mergeTask } from "../merge/mergeTask";
+import { isImage, prepareFiles } from "./documentFiles";
 import type { usePersonalSeal } from "../seal/usePersonalSeal";
 import { createDocumentHistory } from "./documentHistory";
 import { useDocumentPreview } from "./useDocumentPreview";
@@ -25,6 +25,7 @@ const createSession = () => {
     document: history.describe(),
     page: 1,
     zoom: 100,
+    fitWidth: false,
   };
   const store = createStore(() => initial);
   const clear = () => {
@@ -40,7 +41,7 @@ export const useDocumentSession = (
   route: ToolRoute,
 ) => {
   const [{ history, store, clear }] = useState(createSession);
-  const { document, page: current, zoom, action, pages, error } = useStore(store);
+  const { document, page: current, zoom, fitWidth, action, pages, error } = useStore(store);
   const [splitSelection, setSplitSelection] = useState<{
     id: string;
     pages: readonly number[];
@@ -53,7 +54,7 @@ export const useDocumentSession = (
     draft,
     route === "home" && Boolean(document.name),
     locked,
-    { page: current, zoom },
+    { page: current, zoom, fitWidth },
     store.setState,
   );
   useBeforeUnload(Boolean(document.name));
@@ -64,14 +65,44 @@ export const useDocumentSession = (
   };
   const preview = (file: File) => workspace.receivePdf(file, "merge");
   const open = (files: FileList) => {
-    const file = files[0];
-    if (files.length !== 1 || !file) {
-      store.setState({ error: "Choose one PDF file." });
+    if (locked) {
       return;
     }
-    const limit = fileAdditionError({ count: 0, bytes: 0 }, [file]);
+    const file = files[0];
+    if (!file) {
+      store.setState({ error: "Choose a PDF, JPEG or PNG." });
+      return;
+    }
+    const incoming = Array.from(files);
+    const limit = fileAdditionError({ count: 0, bytes: 0 }, incoming);
     if (limit) {
       store.setState({ error: limit });
+      return;
+    }
+    store.setState({ error: "" });
+    execution.editDraft();
+    if (document.name || incoming.length > 1 || isImage(file)) {
+      if (!workspace.capable) {
+        store.setState({
+          error:
+            "This browser cannot run the local PDF worker. Try a current browser with local file support.",
+        });
+        return;
+      }
+      void execution.start(prepareFiles(incoming), {
+        apply: (output) => {
+          const pdf = new File([output.blob], output.suggestedFilename, {
+            type: "application/pdf",
+          });
+          const result = draft.replaceFile(pdf, "pdf");
+          if (result.accepted) {
+            clear();
+            history.commit(pdf);
+            store.setState({ document: history.describe() });
+          }
+          return result;
+        },
+      });
       return;
     }
     clear();
@@ -198,18 +229,17 @@ export const useDocumentSession = (
     store.setState({ error: "" });
     return { id: input.id, name: input.name, blob };
   };
-  const addPdfs = async (files: File[], insertAfter: number) => {
+  const addFiles = async (files: File[], insertAfter: number) => {
     const pdf = source();
     if (!pdf) {
       return;
     }
     const limit = fileAdditionError(draft.files.usage(), files);
     if (limit || !files.length) {
-      store.setState({ error: limit || "Choose a PDF to add." });
+      store.setState({ error: limit || "Choose a PDF, JPEG or PNG to add." });
       return;
     }
-    const added = files.map((blob) => ({ id: crypto.randomUUID(), name: blob.name, blob }));
-    await run(mergeTask([pdf, ...added], insertAfter), insertAfter + 1);
+    await run(prepareFiles(files, pdf, insertAfter), insertAfter + 1);
   };
   const editPages = async (mode: "remove" | "selected", selection: readonly number[]) => {
     const pdf = source();
@@ -244,7 +274,7 @@ export const useDocumentSession = (
       pages,
       choose,
       toggle,
-      addPdfs,
+      addFiles,
       removePages: (selection: readonly number[]) => editPages("remove", selection),
       extractPages: (selection: readonly number[]) => editPages("selected", selection),
       undo: () => restore("undo"),

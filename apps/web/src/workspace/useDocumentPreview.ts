@@ -27,8 +27,8 @@ export const useDocumentPreview = (
   draft: ReturnType<typeof useInputDraft>,
   active: boolean,
   locked: boolean,
-  view: { page: number; zoom: number },
-  update: (change: Partial<{ page: number; zoom: number }>) => void,
+  view: { page: number; zoom: number; fitWidth: boolean },
+  update: (change: Partial<typeof view>) => void,
 ) => {
   const input = active && draft.ready ? draft.inputs[0] : undefined;
   const count = input ? draft.pageCount : 0;
@@ -56,12 +56,20 @@ export const useDocumentPreview = (
     count,
     page,
     zoom,
+    zoomLabel: zoom === 100 ? (view.fitWidth ? "Fit width" : "Fit page") : `${zoom}%`,
+    fitWidth: view.fitWidth,
     image: thumbnails.get(key),
     retry: () => retry(key),
     thumbnails: visible.map((number) => ({ number, image: thumbnails.get(thumb(number)) })),
     setPage: (number: number) => update({ page: Math.max(1, Math.min(number, count)) }),
     zoomIn: zoom < 300 ? () => update({ zoom: zoom + 25 }) : null,
-    zoomOut: zoom > 100 ? () => update({ zoom: zoom - 25 }) : null,
-    fit: () => update({ zoom: 100 }),
+    zoomOut:
+      zoom > 100
+        ? () => update({ zoom: zoom - 25 })
+        : view.fitWidth
+          ? () => update({ fitWidth: false })
+          : null,
+    fit: () => update({ zoom: 100, fitWidth: false }),
+    width: () => update({ zoom: 100, fitWidth: true }),
   };
 };

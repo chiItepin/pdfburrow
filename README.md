@@ -233,13 +233,19 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
   works for the visit and reports that the choice could not be saved.
   The initial inline script and React share `workspace/theme.ts`. Both use the
   active stylesheet's background for browser chrome, including before hydration.
-- On Home, choose or drop one PDF to preview it locally. Zoom in to read small
+- On Home, choose or drop PDFs, JPEGs or static PNGs to start one working PDF.
+  Images use the Images to PDF defaults (one auto-oriented A4 page per image,
+  10 mm margins). Mixed files keep their order and conversion runs locally.
+  Zoom in to read small
   text, scroll within the preview, or select the percentage to fit the whole page.
   Zoom changes only the preview, not the downloaded PDF. Home and its dialogs
   share the current page and zoom. A workspace-scoped Zustand store manages
   these settings and version history in memory, without persistence.
-  **Add PDF** inserts
-  one or more files in the order you choose, at the end or at a specific position.
+  The **File**, **Edit**, **Pages**, **Tools** and **View** menus share commands
+  with the direct download, undo, redo and zoom controls. Use Ctrl/Cmd+Z to undo
+  and Ctrl/Cmd+Shift+Z to redo while focused in the editor.
+  **Pages > Add files** inserts PDFs and images as a single edit in the order
+  you choose, at the end or at a specific position.
   **Extract pages** and **Remove pages** open dialogs with the current page
   selected. Toggle thumbnails in the dialog to change the selection.
   **More split options** carries the

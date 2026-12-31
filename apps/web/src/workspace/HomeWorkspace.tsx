@@ -1,7 +1,7 @@
 import { Button, Input } from "@repo/core-ui";
 import { LockKeyhole } from "lucide-react";
 import { PaperTray, ToolArtwork } from "./InkArtwork";
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { ToolRoute } from "./routes";
 import { routePath } from "./routes";
 import { siteBasePath } from "./site";
@@ -9,6 +9,7 @@ import { toolCatalog } from "./tools";
 import type { DocumentEditor } from "./useDocumentSession";
 import { useHydrated } from "./useHydrated";
 import { HomeEditor } from "./HomeEditor";
+import { documentAccept } from "./documentFiles";
 
 export const HomeWorkspace = ({
   home,
@@ -18,6 +19,16 @@ export const HomeWorkspace = ({
   onNavigate: (route: ToolRoute, pages?: readonly number[]) => void;
 }) => {
   const input = useRef<HTMLInputElement>(null);
+  const picker = useRef<HTMLButtonElement>(null);
+  const editing = Boolean(home.name);
+  const previous = useRef(editing);
+  useLayoutEffect(() => {
+    if (previous.current !== editing) {
+      previous.current = editing;
+      const target = editing ? document.getElementById("home-heading") : picker.current;
+      target?.focus();
+    }
+  }, [editing]);
   const hydrated = useHydrated();
   if (home.name) {
     return <HomeEditor editor={home} onNavigate={onNavigate} />;
@@ -26,7 +37,7 @@ export const HomeWorkspace = ({
     <section className="@container py-6 md:py-8" aria-labelledby="home-heading">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <h2 id="home-heading" className="text-[clamp(1.9rem,3.8cqw,2.4rem)] leading-[1.16]">
-          Start with a PDF
+          Start with a PDF or image
         </h2>
         <span className="flex items-center gap-1.5 text-[0.8rem] text-muted-foreground">
           <LockKeyhole size={13} aria-hidden="true" />
@@ -46,15 +57,16 @@ export const HomeWorkspace = ({
           role="status"
           className="min-w-0 flex-1 font-serif text-lg break-all @xl:text-[1.36rem]"
         >
-          Drop a PDF here
+          Drop PDFs or images here
         </span>
         <Input
           ref={input}
           className="hidden"
           type="file"
-          accept=".pdf,application/pdf"
-          disabled={!hydrated}
-          aria-label="Choose a PDF file"
+          multiple
+          accept={documentAccept}
+          disabled={!hydrated || home.locked}
+          aria-label="Choose PDF, JPEG or PNG files"
           onChange={({ currentTarget }) => {
             if (currentTarget.files?.length) {
               home.open(currentTarget.files);
@@ -63,13 +75,23 @@ export const HomeWorkspace = ({
           }}
         />
         <Button
+          ref={picker}
           className="h-[2.9rem] w-full px-7 @xl:w-auto"
-          disabled={!hydrated}
+          disabled={!hydrated || home.locked}
           onClick={() => input.current?.click()}
         >
-          Choose a PDF
+          Choose files
         </Button>
       </div>
+      <p className="mt-2 text-sm text-muted-foreground">
+        PDF, JPEG and PNG. Each image becomes one PDF page.
+      </p>
+      {home.locked && (
+        <Button variant="outline" disabled={home.phase === "cancelling"} onClick={home.cancel}>
+          Cancel processing
+        </Button>
+      )}
+      {home.phase === "cancelled" && <p role="status">Processing cancelled.</p>}
       {home.error && (
         <p role="alert" className="mt-3 text-sm text-destructive">
           {home.error}

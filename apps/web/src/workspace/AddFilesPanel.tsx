@@ -9,8 +9,9 @@ import {
 } from "@repo/core-ui";
 import { ArrowDown, ArrowUp, X } from "lucide-react";
 import { fileAdditionError } from "./resourcePolicy";
+import { documentAccept } from "./documentFiles";
 
-export const AddPdfPanel = ({
+export const AddFilesPanel = ({
   pageCount,
   sourceBytes,
   locked,
@@ -59,8 +60,8 @@ export const AddPdfPanel = ({
       <Input
         type="file"
         multiple
-        accept=".pdf,application/pdf"
-        aria-label="Choose PDFs to add"
+        accept={documentAccept}
+        aria-label="Choose files to add"
         className="hidden"
         ref={picker}
         onChange={({ currentTarget }) => {
@@ -76,7 +77,7 @@ export const AddPdfPanel = ({
         className="w-full"
         onClick={() => picker.current?.click()}
       >
-        Choose PDFs
+        Choose files
       </Button>
       {error && <p role="alert">{error}</p>}
       {items.length > 0 && (
@@ -133,9 +134,9 @@ export const AddPdfPanel = ({
             ))}
           </ol>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span>Insert PDFs</span>
+            <span>Insert files</span>
             <NativeSelect
-              aria-label="Insert PDFs"
+              aria-label="Insert files"
               value={position}
               onChange={(event) => setPosition(Number(event.target.value))}
             >

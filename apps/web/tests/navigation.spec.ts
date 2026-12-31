@@ -1,7 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
 import { downloadSplit, generateSplit } from "./fixtures/splitHelpers";
+import { imageFixture } from "./fixtures/imageFixtures";
 import { closeToolSidebar, navigateToTool, openToolSidebar } from "./fixtures/workspaceNavigation";
+
+const menu = async (page: Page, group: string, label: string) => {
+  await page.getByRole("menubar").getByRole("menuitem", { name: group, exact: true }).click();
+  await page.getByRole("menuitem", { name: label, exact: true }).click();
+};
 
 const choosePdf = async (page: Page, name = "private-document.pdf") => {
   const document = await PDFDocument.create();
@@ -21,6 +27,7 @@ const addPdf = async (page: Page) => {
 test("Home zoom enlarges the page inside its viewport and resets to fit", async ({ page }) => {
   await page.goto("./");
   await choosePdf(page);
+  await expect(page.getByRole("heading", { name: "private-document.pdf" })).toBeFocused();
   const preview = page.getByRole("region", { name: "Page preview" });
   const image = preview.getByRole("img", { name: "Preview of page 1" });
   await expect(image).toBeVisible();
@@ -37,23 +44,65 @@ test("Home zoom enlarges the page inside its viewport and resets to fit", async 
   await expect(zoom.getByRole("button", { name: "Zoom out" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeDisabled();
   await zoom.getByRole("button", { name: "Zoom in" }).click();
-  await page.getByRole("button", { name: "Remove PDF", exact: true }).click();
+  await menu(page, "File", "Close document");
+  await expect(page.getByRole("button", { name: "Choose files" })).toBeFocused();
   await choosePdf(page, "another.pdf");
   await expect(zoom).toContainText("Fit page");
+});
+
+test("Home converts images and inserts a mixed batch as one undoable edit", async ({ page }) => {
+  await page.goto("./");
+  const portrait = await imageFixture(page, "portrait.jpg", 80, 120, "image/jpeg");
+  const landscape = await imageFixture(page, "landscape.png");
+  const doc = await PDFDocument.create();
+  doc.addPage([320, 440]);
+  const pdf = {
+    name: "middle.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await doc.save()),
+  };
+  await page.getByLabel("Choose PDF, JPEG or PNG files").setInputFiles(portrait);
+  await expect(page.getByText("Page 1 of 1")).toBeVisible();
+  await menu(page, "Pages", "Add files");
+  await page.getByLabel("Choose files to add").setInputFiles([landscape, pdf, portrait]);
+  await page.getByLabel("Insert files").selectOption("0");
+  await page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect(page.getByText("Page 1 of 4")).toBeVisible();
+  const output = await PDFDocument.load((await downloadSplit(page, "Download")).bytes);
+  expect(output.getPages().map((item) => Math.round(item.getWidth()))).toEqual([
+    842, 320, 595, 595,
+  ]);
+  await menu(page, "View", "Go to page...");
+  await page.getByRole("spinbutton", { name: "Page number" }).fill("3");
+  await page.getByRole("button", { name: "Go", exact: true }).click();
+  await expect(page.getByText("Page 3 of 4")).toBeVisible();
+  await menu(page, "View", "Fit width");
+  await expect(page.getByRole("group", { name: "Preview zoom" })).toContainText("Fit width");
+  await page.getByRole("button", { name: "Undo", exact: true }).press("Control+z");
+  await expect(page.getByText("Page 1 of 1")).toBeVisible();
+  await menu(page, "Edit", "Redo");
+  await expect(page.getByText("Page 3 of 4")).toBeVisible();
+  await menu(page, "File", "Open file...");
+  await page
+    .getByLabel("Open PDF or image")
+    .setInputFiles({ name: "bad.png", mimeType: "image/png", buffer: Buffer.from("invalid") });
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByText("Page 3 of 4")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeEnabled();
 });
 
 test("a failed Home edit preserves the current PDF and redo history", async ({ page }) => {
   await page.goto("./");
   await choosePdf(page, "source.pdf");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  await button("Add PDF").click();
+  await menu(page, "Pages", "Add files");
   await choosePdf(page, "appendix.pdf");
   await button("Apply").click();
   await expect(page.getByText("Page 2 of 2")).toBeVisible();
   await button("Undo").click();
   await expect(page.getByText("Page 1 of 1")).toBeVisible();
-  await button("Add PDF").click();
-  await page.getByLabel("Choose PDFs to add").setInputFiles({
+  await menu(page, "Pages", "Add files");
+  await page.getByLabel("Choose files to add").setInputFiles({
     name: "invalid.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from("not a PDF"),
@@ -79,7 +128,7 @@ test("Home chains page edits and a tool result without intermediate downloads", 
   for (const width of [310, 320, 330]) {
     source.addPage([width, 400]);
   }
-  await page.getByLabel("Choose a PDF file").setInputFiles({
+  await page.getByLabel("Choose PDF, JPEG or PNG files").setInputFiles({
     name: "contract.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from(await source.save()),
@@ -91,7 +140,7 @@ test("Home chains page edits and a tool result without intermediate downloads", 
   const warning = "Source metadata is not guaranteed to be preserved.";
   await expect(page.getByText(warning, { exact: true })).toBeVisible();
   const previewUrl = await page.getByRole("img", { name: "Preview of page 2" }).getAttribute("src");
-  await button("Remove pages").click();
+  await menu(page, "Pages", "Remove pages");
   const removal = page.getByRole("dialog", { name: "Remove pages" });
   await expect(removal.getByText(warning, { exact: true })).toBeVisible();
   await expect(removal.getByRole("img", { name: "Preview of page 2" })).toHaveAttribute(
@@ -111,15 +160,15 @@ test("Home chains page edits and a tool result without intermediate downloads", 
   await expect(page.getByText("Page 2 of 2")).toBeVisible();
   const appendix = await PDFDocument.create();
   appendix.addPage([340, 400]);
-  await button("Add PDF").click();
-  await page.getByLabel("Choose PDFs to add").setInputFiles({
+  await menu(page, "Pages", "Add files");
+  await page.getByLabel("Choose files to add").setInputFiles({
     name: "appendix.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.from(await appendix.save()),
   });
   await button("Apply").click();
   await expect(page.getByText("Page 3 of 3")).toBeVisible();
-  await button("Extract pages").click();
+  await menu(page, "Pages", "Extract pages");
   await page
     .getByRole("dialog", { name: "Extract pages" })
     .getByRole("button", { name: "Page 2", exact: true })
@@ -136,13 +185,15 @@ test("Home chains page edits and a tool result without intermediate downloads", 
   expect(
     (await PDFDocument.load(artifact.bytes)).getPages().map((item) => item.getWidth()),
   ).toEqual([330, 340]);
-  await button("Reset").click();
+  await menu(page, "Edit", "Reset");
   await expect(page.getByText("Page 1 of 3")).toBeVisible();
-  await button("Extract pages").click();
+  await menu(page, "Pages", "Extract pages");
   await button("Apply").click();
   await expect(page.getByText("Page 1 of 1")).toBeVisible();
   await expect(button("Redo")).toBeDisabled();
-  await expect(button("Remove pages")).toBeDisabled();
+  await page.getByRole("menuitem", { name: "Pages", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Remove pages" })).toBeDisabled();
+  await page.keyboard.press("Escape");
   await expect(button("Download")).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -158,32 +209,34 @@ test("Home inserts reordered files and protects the last page during multi-page 
     }
     return { name, mimeType: "application/pdf", buffer: Buffer.from(await doc.save()) };
   };
-  await page.getByLabel("Choose a PDF file").setInputFiles(await pdf("main.pdf", [300, 310]));
+  await page
+    .getByLabel("Choose PDF, JPEG or PNG files")
+    .setInputFiles(await pdf("main.pdf", [300, 310]));
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  await button("Add PDF").click();
-  const dialog = page.getByRole("dialog", { name: "Add PDF" });
+  await menu(page, "Pages", "Add files");
+  const dialog = page.getByRole("dialog", { name: "Add files" });
   await expect(dialog).toBeVisible();
   await page
-    .getByLabel("Choose PDFs to add")
+    .getByLabel("Choose files to add")
     .setInputFiles([await pdf("a.pdf", [320]), await pdf("b.pdf", [330])]);
   await button("Remove a.pdf").press("Enter");
   await expect(button("Remove b.pdf")).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(button("Choose PDFs")).toBeFocused();
+  await expect(button("Choose files")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(dialog).not.toBeVisible();
-  await expect(button("Add PDF")).toBeFocused();
-  await button("Add PDF").click();
+  await expect(page.getByRole("menuitem", { name: "Pages", exact: true })).toBeFocused();
+  await menu(page, "Pages", "Add files");
   await expect(
     page
       .locator("[data-workspace-content]")
       .getByRole("link", { name: /Merge PDFs|Split|Remove pages/ }),
   ).toHaveCount(0);
   await page
-    .getByLabel("Choose PDFs to add")
+    .getByLabel("Choose files to add")
     .setInputFiles([await pdf("a.pdf", [320]), await pdf("b.pdf", [330, 340])]);
   await button("Move b.pdf earlier").click();
-  await page.getByLabel("Insert PDFs").selectOption("1");
+  await page.getByLabel("Insert files").selectOption("1");
   await button("Apply").click();
   await expect(page.getByText("Page 2 of 5")).toBeVisible();
   const widths = async () =>
@@ -191,12 +244,13 @@ test("Home inserts reordered files and protects the last page during multi-page 
       .getPages()
       .map((item) => item.getWidth());
   expect(await widths()).toEqual([300, 330, 340, 320, 310]);
-  await button("Remove pages").click();
+  await menu(page, "Pages", "Remove pages");
+  const removal = page.getByRole("dialog", { name: "Remove pages" });
   for (const number of [1, 3, 4, 5]) {
-    await button(`Page ${number}`).click();
+    await removal.getByRole("button", { name: `Page ${number}`, exact: true }).click();
   }
   await expect(button("Apply")).toBeDisabled();
-  await button("Page 4").click();
+  await removal.getByRole("button", { name: "Page 4", exact: true }).click();
   await button("Apply").click();
   await expect(page.getByText("Page 1 of 1")).toBeVisible();
   expect(await widths()).toEqual([320]);
@@ -238,7 +292,7 @@ test("Home carries an extensionless PDF into a tool without exposing its name in
   page,
 }) => {
   await page.goto("./");
-  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
   await choosePdf(page, "private-document");
   await expect(page.getByRole("status")).toHaveText("private-document");
   await expect(page.getByRole("link", { name: "Open Images to PDF" })).toHaveCount(0);
@@ -252,17 +306,17 @@ test("Home carries an extensionless PDF into a tool without exposing its name in
 
 test("Home keeps the selection and route when Personal seal rejects a file", async ({ page }) => {
   await page.goto("./");
-  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
-  await page.getByLabel("Choose a PDF file").setInputFiles({
+  await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
+  await page.getByLabel("Choose PDF, JPEG or PNG files").setInputFiles({
     name: "empty.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.alloc(0),
   });
-  await page.getByRole("link", { name: "Open Personal seal" }).click();
+  await menu(page, "Tools", "Personal seal");
   await expect(page.getByRole("alert")).toContainText("Choose a nonempty PDF");
   await expect(page.getByRole("status")).toHaveText("empty.pdf");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
-  await page.getByRole("button", { name: "Remove PDF", exact: true }).click();
+  await menu(page, "File", "Close document");
   await choosePdf(page);
   await navigateToTool(page, "Personal seal");
   await expect(page).toHaveURL(/\/seal\/$/);
@@ -272,7 +326,7 @@ test("Home keeps the selection and route when Personal seal rejects a file", asy
 test("an unavailable PDF worker leaves the selected file on Home", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, "Worker", { value: undefined }));
   await page.goto("./");
-  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
   await choosePdf(page);
   await navigateToTool(page, "Merge PDFs");
   await expect(page.getByRole("alert")).toContainText("cannot run the local PDF worker");
@@ -284,18 +338,20 @@ test("Home accepts a PDF drop and keeps it when an incompatible tool change is c
   page,
 }) => {
   await page.goto("./");
-  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
   const transfer = await page.evaluateHandle(() => {
     const data = new DataTransfer();
     data.items.add(new File(["%PDF-"], "dropped.pdf", { type: "application/pdf" }));
     return data;
   });
-  await page.getByText("Drop a PDF here").dispatchEvent("drop", { dataTransfer: transfer });
+  await page
+    .getByText("Drop PDFs or images here")
+    .dispatchEvent("drop", { dataTransfer: transfer });
   await transfer.dispose();
   await navigateToTool(page, "Images to PDF");
   await page.getByRole("button", { name: "Keep working" }).click();
   await expect(page.getByRole("status")).toHaveText("dropped.pdf");
-  await page.getByRole("button", { name: "Remove PDF", exact: true }).click();
+  await menu(page, "File", "Close document");
   await expect(page.getByRole("link", { name: "Open Images to PDF" })).toBeVisible();
 });
 
@@ -305,7 +361,7 @@ test("tool-first entry, bookmarks and local disclosures are truthful and base-aw
 }) => {
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Home");
-  await expect(page.getByRole("button", { name: "Choose a PDF" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Choose files" })).toBeEnabled();
   await page.getByRole("link", { name: "Open Merge PDFs" }).click();
   await expect(page).toHaveURL(/\/merge\/$/);
   await expect(page.getByRole("heading", { name: "Merge PDFs", exact: true })).toBeFocused();
