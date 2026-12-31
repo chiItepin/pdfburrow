@@ -8,16 +8,23 @@ import { siteBasePath } from "./site";
 import { toolCatalog } from "./tools";
 import type { useHomePdf } from "./useHomePdf";
 import { useHydrated } from "./useHydrated";
+import { HomeEditor } from "./HomeEditor";
+import type { useDocumentWorkspace } from "./useDocumentWorkspace";
 
 export const HomeWorkspace = ({
   home,
+  workspace,
   onNavigate,
 }: {
   home: ReturnType<typeof useHomePdf>["selection"];
+  workspace: ReturnType<typeof useDocumentWorkspace>;
   onNavigate: (route: ToolRoute) => void;
 }) => {
   const input = useRef<HTMLInputElement>(null);
   const hydrated = useHydrated();
+  if (home.name) {
+    return <HomeEditor home={home} workspace={workspace} onNavigate={onNavigate} />;
+  }
   return (
     <section className="@container py-6 md:py-8" aria-labelledby="home-heading">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
@@ -42,7 +49,7 @@ export const HomeWorkspace = ({
           role="status"
           className="min-w-0 flex-1 font-serif text-lg break-all @xl:text-[1.36rem]"
         >
-          {home.name || "Drop a PDF here"}
+          Drop a PDF here
         </span>
         <Input
           ref={input}
@@ -61,9 +68,9 @@ export const HomeWorkspace = ({
         <Button
           className="h-[2.9rem] w-full px-7 @xl:w-auto"
           disabled={!hydrated}
-          onClick={() => (home.name ? home.clear() : input.current?.click())}
+          onClick={() => input.current?.click()}
         >
-          {home.name ? "Remove PDF" : "Choose a PDF"}
+          Choose a PDF
         </Button>
       </div>
       {home.error && (
@@ -71,11 +78,9 @@ export const HomeWorkspace = ({
           {home.error}
         </p>
       )}
-      <h3 className="mt-8 mb-4 text-xl">
-        {home.name ? "Choose a tool for this PDF" : "Or start with a tool"}
-      </h3>
+      <h3 className="mt-8 mb-4 text-xl">Or start with a tool</h3>
       <div className="grid @xl:grid-cols-2 @xl:gap-3.5 @4xl:grid-cols-3">
-        {(home.name ? toolCatalog.forPdf() : toolCatalog.all()).map((tool) => (
+        {toolCatalog.all().map((tool) => (
           <Button
             key={tool.route}
             asChild

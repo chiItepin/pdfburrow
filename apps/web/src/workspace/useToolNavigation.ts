@@ -16,14 +16,19 @@ export const useToolNavigation = (
   seal: ReturnType<typeof usePersonalSeal>,
   initialRoute?: ToolRoute,
 ) => {
-  const { selection: home, handoff } = useHomePdf();
+  const session = useHomePdf(workspace);
+  const { selection: home, handoff } = session;
   const guard = {
     hasWork: workspace.draft.inputs.length > 0 || seal.hasWork || Boolean(home.name),
     locked: workspace.execution.locked || workspace.interactionLocked || seal.busy,
-    discard: () => {
-      home.clear();
+    discard: (destination: ToolRoute) => {
       workspace.discardForNavigation();
       seal.discard();
+      if (destination === "home" && home.name) {
+        home.show(home.position.index);
+      } else {
+        session.clear();
+      }
     },
   };
   const hydrated = useHydrated();
@@ -68,23 +73,55 @@ export const useToolNavigation = (
       accepted: false,
       message: "Navigation is not ready. Try again.",
     };
-  const navigate = (next: ToolRoute) => {
-    const target =
-      route === "home" && home.name
-        ? toolCatalog.forPdf().find((tool) => tool.route === next)
-        : undefined;
+  const receive = (file: File, next: ToolRoute): HandoffResult => {
+    if (next === "home") {
+      return workspace.receivePdf(file, "merge");
+    }
+    const target = toolCatalog.forPdf().find((tool) => tool.route === next);
     if (!target) {
+      return { accepted: false, message: "Choose a tool that accepts PDFs." };
+    }
+    if (target.input !== "seal") {
+      return workspace.receivePdf(file, target.route);
+    }
+    const result = seal.receivePdf(file);
+    if (result.accepted) {
+      workspace.discardForNavigation();
+    }
+    return result;
+  };
+  const navigate = (next: ToolRoute) => {
+    if (!home.name || next === route || next === "images" || next === "not-found") {
       controller.current?.request(next);
       return;
     }
-    handoff((file) =>
-      transfer(next, () =>
-        target.input === "seal" ? seal.receivePdf(file) : workspace.receivePdf(file, target.route),
-      ),
-    );
+    if (route === "home") {
+      handoff((file) => transfer(next, () => receive(file, next)));
+      return;
+    }
+    const { job, downloads, onDemand } = workspace.execution;
+    if (job.phase === "complete" && !onDemand && downloads.outputs.length === 1) {
+      const result = continueEditing(0, next);
+      if (!result.accepted) {
+        setNotice(result.message);
+      }
+      return;
+    }
+    controller.current?.request(next);
   };
+  const continueEditing = (index: number, next: ToolRoute = "home") =>
+    transfer(next, () => {
+      const output = workspace.execution.downloads.values()[index];
+      if (!output) {
+        return { accepted: false, message: "The generated PDF is unavailable." };
+      }
+      return session.apply(output, (file) => receive(file, next));
+    });
   const signForm = (): HandoffResult => {
     const destination = "markup";
+    if (home.name) {
+      return continueEditing(0, destination);
+    }
     return transfer(destination, () => {
       const output = workspace.execution.downloads.values()[0];
       if (!output) {
@@ -103,6 +140,7 @@ export const useToolNavigation = (
     notice,
     navigate,
     signForm,
+    continueEditing: home.name && route !== "home" ? continueEditing : null,
     keep: () => {
       controller.current?.keep();
     },

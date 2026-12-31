@@ -233,8 +233,17 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
   works for the visit and reports that the choice could not be saved.
   The initial inline script and React share `workspace/theme.ts`. Both use the
   active stylesheet's background for browser chrome, including before hydration.
-- On Home, choose or drop one PDF and select a PDF tool from the grid or sidebar.
-  The tool checks the file locally. If it cannot accept the handoff, you keep
+- On Home, choose or drop one PDF to preview it locally. Select a thumbnail to
+  remove a page or keep just that page, or append a PDF. Download the current
+  copy at any time. Undo and redo keep up to 20 versions within 50 MiB, retaining
+  the original for Reset. Editing an earlier version clears later versions.
+  Open a full PDF tool from the editor or sidebar for more options. Choose
+  **Continue editing** beside a generated PDF to make it the working copy on
+  Home without downloading it first. With one generated result, selecting Home
+  or another PDF tool in the sidebar also carries that result forward.
+  For multiple results, save any other
+  outputs you need before continuing. Personal seal produces a separate proof,
+  not a new PDF. If a tool cannot accept the handoff, you keep
   the selection on Home. A rejected transfer to visual signing likewise keeps
   the form and its generated copy. You can also open a tool first, including
   Images to PDF for JPEG or PNG files. Under the configured base, Home is `/`;
@@ -246,7 +255,9 @@ Passkey/touch-to-seal signing is a subsequent phase, not implemented here.
   normalized to the corresponding path without adding a history entry.
   Unknown tool addresses show a recovery
   screen. URLs and history state identify tools only, never documents or settings.
-- There is one in-memory draft, not one draft per tool. Home, tool changes, and
+- There is one in-memory draft, not one draft per tool. Returning to Home
+  from a Home-started tool can discard the tool's pending work without losing
+  the last applied PDF. Other tool changes and
   browser Back/Forward require confirmation before discarding nonempty work,
   even after a download was requested. Keep working is the safe default.
   Processing/cancellation locks navigation until the worker has stopped.

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
+import { downloadSplit, generateSplit } from "./fixtures/splitHelpers";
 import { closeToolSidebar, navigateToTool, openToolSidebar } from "./fixtures/workspaceNavigation";
 
 const choosePdf = async (page: Page, name = "private-document.pdf") => {
@@ -16,6 +17,93 @@ const addPdf = async (page: Page) => {
   await choosePdf(page);
   await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
 };
+
+test("Home chains page edits and a tool result without intermediate downloads", async ({
+  page,
+}) => {
+  const downloads: string[] = [];
+  page.on("download", (file) => downloads.push(file.suggestedFilename()));
+  await page.goto("./");
+  const source = await PDFDocument.create();
+  for (const width of [310, 320, 330]) {
+    source.addPage([width, 400]);
+  }
+  await page.getByLabel("Choose a PDF file").setInputFiles({
+    name: "contract.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await source.save()),
+  });
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(page.getByRole("img", { name: "Preview of page 1" })).toBeVisible();
+  await button("Page 2").click();
+  await button("Remove page").click();
+  await button("Apply").click();
+  await expect(page.getByText("Page 2 of 2")).toBeVisible();
+  await button("Undo").click();
+  await expect(page.getByText("Page 2 of 3")).toBeVisible();
+  await button("Redo").click();
+  await expect(page.getByText("Page 2 of 2")).toBeVisible();
+  const appendix = await PDFDocument.create();
+  appendix.addPage([340, 400]);
+  await page.getByLabel("Choose PDF to append").setInputFiles({
+    name: "appendix.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await appendix.save()),
+  });
+  await expect(page.getByText("Page 3 of 3")).toBeVisible();
+  await page.getByRole("link", { name: "Open Split / Extract" }).click();
+  await page.getByRole("checkbox", { name: "Page 2", exact: true }).check();
+  await page.getByRole("checkbox", { name: "Page 3", exact: true }).check();
+  await generateSplit(page);
+  await button("Continue editing").click();
+  await expect(page.getByText("Page 1 of 2")).toBeVisible();
+  expect(downloads).toEqual([]);
+  const artifact = await downloadSplit(page, "Download");
+  expect(
+    (await PDFDocument.load(artifact.bytes)).getPages().map((item) => item.getWidth()),
+  ).toEqual([330, 340]);
+  await button("Reset").click();
+  await expect(page.getByText("Page 1 of 3")).toBeVisible();
+  await button("Extract page").click();
+  await button("Apply").click();
+  await expect(page.getByText("Page 1 of 1")).toBeVisible();
+  await expect(button("Redo")).toBeDisabled();
+  await expect(button("Remove page")).toBeDisabled();
+  await expect(button("Download")).toBeEnabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("the sidebar carries a finished Home result directly into the next PDF tool", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await choosePdf(page);
+  await navigateToTool(page, "Merge PDFs");
+  await choosePdf(page, "appendix.pdf");
+  await expect(page.getByText("Output: one PDF, 2 pages, in the order above.")).toBeVisible();
+  await page.getByRole("button", { name: "Merge PDFs", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Continue editing" })).toBeVisible();
+  await navigateToTool(page, "Remove pages");
+  await expect(page.getByRole("checkbox", { name: "Page 2", exact: true })).toBeVisible();
+  await page.goBack();
+  await page.getByRole("button", { name: "Keep working" }).click();
+  await navigateToTool(page, "Home");
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(page.getByText("Page 1 of 2")).toBeVisible();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByText("Page 1 of 1")).toBeVisible();
+});
+
+test("leaving an unfinished tool restores the last applied Home document", async ({ page }) => {
+  await page.goto("./");
+  await choosePdf(page);
+  await page.getByRole("link", { name: "Open Merge PDFs" }).click();
+  await expect(page.getByText("Output: one PDF, 1 page, in the order above.")).toBeVisible();
+  await page.goBack();
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("private-document.pdf");
+  await expect(page.getByText("Page 1 of 1")).toBeVisible();
+});
 
 test("Home carries an extensionless PDF into a tool without exposing its name in history", async ({
   page,

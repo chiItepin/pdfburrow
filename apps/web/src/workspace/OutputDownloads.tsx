@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, Progress, Spinner } from "@repo/core-ui";
 import type { useDownloads } from "./useDownloads";
+import { ContinueEditing } from "./ContinueEditing";
 
 export const OutputDownloads = ({
   downloads,
@@ -26,14 +27,20 @@ export const OutputDownloads = ({
           <div key={output.filename}>
             <p className="break-all">{output.filename}</p>
             <p className="mt-1 text-sm">{(output.bytes / 1024).toFixed(1)} KB</p>
-            <Button
-              className="mt-2"
-              disabled={downloads.busy}
-              aria-label={outputs.length === 1 ? "Download PDF" : `Download ${output.filename}`}
-              onClick={() => downloads.download(first + offset)}
-            >
-              Download PDF
-            </Button>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button
+                disabled={downloads.busy}
+                aria-label={outputs.length === 1 ? "Download PDF" : `Download ${output.filename}`}
+                onClick={() => downloads.download(first + offset)}
+              >
+                Download PDF
+              </Button>
+              <ContinueEditing
+                disabled={downloads.busy}
+                index={first + offset}
+                {...(outputs.length > 1 ? { filename: output.filename } : {})}
+              />
+            </div>
           </div>
         ))}
       </div>

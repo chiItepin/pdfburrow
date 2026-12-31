@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button, ModalDialog } from "@repo/core-ui";
 import type { HandoffResult } from "../workspace/types";
+import { ContinueEditing } from "../workspace/ContinueEditing";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 
 export const FormOutput = ({
@@ -32,6 +33,7 @@ export const FormOutput = ({
             <Button onClick={() => execution.downloads.download(0)} disabled={execution.locked}>
               {flattened ? "Download flattened PDF" : "Download filled PDF"}
             </Button>
+            <ContinueEditing disabled={execution.locked} />
             {flattened && (
               <Button
                 onClick={() => {

@@ -1,4 +1,5 @@
 import { Button } from "@repo/core-ui";
+import { ContinueEditing } from "../workspace/ContinueEditing";
 import type { useDocumentWorkspace } from "../workspace/useDocumentWorkspace";
 
 export const MarkupOutput = ({
@@ -20,6 +21,7 @@ export const MarkupOutput = ({
             <Button onClick={() => execution.downloads.download(0)} disabled={busy}>
               Download PDF
             </Button>
+            <ContinueEditing disabled={busy} />
             <Button variant="outline" disabled={busy} onClick={workspace.requestEdit}>
               Edit markup
             </Button>
