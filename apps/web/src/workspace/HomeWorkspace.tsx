@@ -44,6 +44,10 @@ export const HomeWorkspace = ({
           Files stay on your device
         </span>
       </div>
+      <p className="mb-4 max-w-prose text-sm text-muted-foreground">
+        PDFBurrow runs in your browser. Fill and sign forms, merge files, or extract pages without
+        uploading your documents or creating an account.
+      </p>
       <div
         className="flex flex-wrap items-center gap-3.5 rounded-lg border border-dashed border-muted-foreground bg-muted/40 p-[1.15rem] @xl:gap-6 @xl:px-[4%] @xl:py-6"
         onDragOver={(event) => event.preventDefault()}
