@@ -22,10 +22,10 @@ const guides = {
       "ECDSA P-256 signs the SHA-256 document digest, byte count, approval statement, random nonce and public key in a versioned record. Proofs are detached, not PDF-reader certificate signatures. Keys and passwords are never automatically persisted. A valid proof alone does not verify identity, legal validity or signing time; independently confirm the signer fingerprint. PDF contents are not parsed or assessed for safety.",
   },
   markup: {
-    title: "How to sign and annotate a PDF",
+    title: "How to edit a PDF",
     steps: [
       "Add one supported PDF and wait for local validation.",
-      "Draw a visual signature, add ink, highlights or text notes, and edit their placement.",
+      "Add text boxes, shapes, ink, highlights or a visual signature. Choose Select to reposition them.",
       "Generate a flattened PDF, then choose Download PDF.",
     ],
     detail:

@@ -22,6 +22,14 @@ import { createNoteFontFeatures, layoutNote, markupBoundsError } from "./markupL
 import type { MarkupInfo, MarkupRequest } from "./markupTypes.ts";
 import type { PdfInput, PdfLimits, PdfOutput, PdfProgress } from "./types";
 
+const drawingColor = (color = "#000000"): [number, number, number] => {
+  if (!/^#[0-9a-f]{6}$/i.test(color)) {
+    throw new PdfError("invalid", "Invalid drawing color.");
+  }
+  const value = Number.parseInt(color.slice(1), 16);
+  return [(value >> 16) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
+};
+
 export const inspectMarkupPdf = async (
   input: PdfInput,
   limits: PdfLimits = {},
@@ -92,6 +100,30 @@ export const flattenMarkup = async (
         });
       });
       page.pushOperators(popGraphicsState());
+    } else if (!("strokes" in object)) {
+      const borderWidth = Math.min(2, object.width / 2, object.height / 2);
+      const borderColor = rgb(...drawingColor(object.color));
+      const width = object.width - borderWidth;
+      const height = object.height - borderWidth;
+      if (object.kind === "rectangle") {
+        page.drawRectangle({
+          x: object.x + borderWidth / 2,
+          y: object.y + borderWidth / 2,
+          width,
+          height,
+          borderWidth,
+          borderColor,
+        });
+      } else {
+        page.drawEllipse({
+          x: object.x + object.width / 2,
+          y: object.y + object.height / 2,
+          xScale: width / 2,
+          yScale: height / 2,
+          borderWidth,
+          borderColor,
+        });
+      }
     } else {
       if (
         !Number.isFinite(object.strokeWidth) ||
@@ -102,7 +134,7 @@ export const flattenMarkup = async (
       }
       page.pushOperators(
         setLineWidth(object.strokeWidth),
-        setStrokingRgbColor(0, 0, 0),
+        setStrokingRgbColor(...drawingColor(object.color)),
         setLineCap(LineCapStyle.Round),
         setLineJoin(LineJoinStyle.Round),
       );

@@ -23,9 +23,11 @@ interface MarkupBox {
 export type MarkupObject = MarkupBox &
   (
     | { readonly kind: "highlight" }
+    | { readonly kind: "rectangle" | "ellipse"; readonly color: string }
     | { readonly kind: "note"; readonly text: string }
     | {
-        readonly kind: "ink" | "signature";
+        readonly kind: "ink" | "signature" | "line" | "arrow";
+        readonly color?: string;
         readonly strokes: readonly (readonly MarkupPoint[])[];
         readonly strokeWidth: number;
       }

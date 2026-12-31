@@ -7,7 +7,18 @@ import {
   MenubarRadioItem,
   MenubarSeparator,
 } from "@repo/core-ui";
-import { MousePointer2, Hand, Pencil, Highlighter, Type, Signature } from "lucide-react";
+import {
+  MousePointer2,
+  Hand,
+  Pencil,
+  Highlighter,
+  Type,
+  Signature,
+  Square,
+  Circle,
+  Minus,
+  MoveUpRight,
+} from "lucide-react";
 import type { MarkupTool } from "./usePageGestures";
 import { useMenubarAction } from "../workspace/useMenubarAction";
 
@@ -17,6 +28,10 @@ export const markupTools = [
   { value: "ink", label: "Ink", icon: Pencil },
   { value: "highlight", label: "Highlight", icon: Highlighter },
   { value: "note", label: "Note", icon: Type },
+  { value: "rectangle", label: "Rectangle", icon: Square },
+  { value: "ellipse", label: "Ellipse", icon: Circle },
+  { value: "line", label: "Line", icon: Minus },
+  { value: "arrow", label: "Arrow", icon: MoveUpRight },
 ] as const;
 
 export const MarkupToolsMenu = ({

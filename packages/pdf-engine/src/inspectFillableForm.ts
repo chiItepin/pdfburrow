@@ -25,9 +25,7 @@ const unsupported = (message: string): never => {
 export const inspectFormForFilling = (document: PDFDocument) => {
   const fields = document.getForm().getFields();
   if (!fields.length) {
-    unsupported(
-      "No supported fillable fields were found. For a flat form, use Sign & annotate PDF.",
-    );
+    unsupported("No supported fillable fields were found. For a flat form, use Edit PDF.");
   }
   if (fields.length > 500) {
     unsupported("This form exceeds the provisional 500-field limit.");

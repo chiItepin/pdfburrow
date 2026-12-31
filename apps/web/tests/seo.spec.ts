@@ -6,7 +6,7 @@ const siteOrigin = process.env.PDFBURROW_SITE_ORIGIN ?? "https://pdfburrow.com";
 const pages = [
   ["", "Home"],
   ["forms/", "Fill & sign"],
-  ["sign/", "Sign & annotate PDF"],
+  ["sign/", "Edit PDF"],
   ["seal/", "Personal seal"],
   ["merge/", "Merge PDFs"],
   ["split/", "Split / Extract"],

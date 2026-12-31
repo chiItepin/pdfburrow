@@ -25,7 +25,8 @@ export const MarkupPage = ({
   onUpdate,
   onNote,
   onBusy,
-  onAdded,
+  color,
+  onEditNote,
   onError,
   onZoom,
 }: {
@@ -45,7 +46,8 @@ export const MarkupPage = ({
   onUpdate: (object: MarkupObject) => void;
   onNote: (position: MarkupPoint) => void;
   onBusy: (busy: boolean) => void;
-  onAdded: () => void;
+  color: string;
+  onEditNote: (object: MarkupObject & { kind: "note" }) => void;
   onError: (message: string) => void;
   onZoom: (zoom: number) => void;
 }) => {
@@ -62,7 +64,7 @@ export const MarkupPage = ({
     onUpdate,
     onNote,
     onBusy,
-    onAdded,
+    color,
     onError,
   });
   const enabled = preview.state === "ready" && !viewDisabled && !paused;
@@ -123,6 +125,20 @@ export const MarkupPage = ({
             )}
             style={{ width: geometry.width * scale, height: geometry.height * scale }}
             {...draw.handlers}
+            onDoubleClick={(event) => {
+              if (disabled || tool !== "select" || !fontBytes) {
+                return;
+              }
+              const mark = document
+                .elementFromPoint(event.clientX, event.clientY)
+                ?.closest("[data-markup-id]");
+              const object = objects.find(
+                (item) => item.id === mark?.getAttribute("data-markup-id"),
+              );
+              if (object?.kind === "note") {
+                onEditNote(object);
+              }
+            }}
           >
             <img
               src={preview.url}
@@ -130,39 +146,41 @@ export const MarkupPage = ({
               draggable={false}
               className="pointer-events-none absolute inset-0 h-full w-full"
             />
+            <MarkupObjects
+              objects={draw.overlay}
+              draft={draw.draft}
+              geometry={geometry}
+              scale={scale}
+              fontBytes={fontBytes}
+            />
             <svg
               viewBox={`0 0 ${geometry.width} ${geometry.height}`}
               className="absolute inset-0 h-full w-full overflow-visible"
               aria-hidden="true"
             >
-              <MarkupObjects objects={draw.overlay} selectedId={selectedId} fontBytes={fontBytes} />
+              {draw.overlay.map((object) => (
+                <g
+                  key={object.id}
+                  data-markup-id={object.id}
+                  transform={`translate(${object.x} ${object.y})`}
+                >
+                  <rect
+                    width={object.width}
+                    height={object.height}
+                    fill="transparent"
+                    stroke={selectedId === object.id && tool === "select" ? "#205b49" : "none"}
+                    strokeDasharray="4 3"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </g>
+              ))}
               {tool === "select" && !disabled && !panning && (
                 <MarkupSelection
                   object={draw.overlay.find((object) => object.id === selectedId)}
                   scale={scale}
                 />
               )}
-              {draw.gesture?.kind === "ink" && (
-                <polyline
-                  points={draw.gesture.points.map((p) => `${p.x},${p.y}`).join(" ")}
-                  fill="none"
-                  stroke="black"
-                  strokeWidth={2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              )}
-              {draw.gesture?.kind === "highlight" && (
-                <rect
-                  x={Math.min(draw.gesture.start.x, draw.gesture.end.x)}
-                  y={Math.min(draw.gesture.start.y, draw.gesture.end.y)}
-                  width={Math.abs(draw.gesture.end.x - draw.gesture.start.x)}
-                  height={Math.abs(draw.gesture.end.y - draw.gesture.start.y)}
-                  fill="yellow"
-                  fillOpacity={0.3}
-                />
-              )}
-              {tool === "ink" && (
+              {tool !== "select" && tool !== "hand" && tool !== "note" && !disabled && (
                 <circle cx={draw.cursor.x} cy={draw.cursor.y} r={3} fill="none" stroke="#205b49" />
               )}
             </svg>
@@ -178,11 +196,11 @@ export const MarkupPage = ({
             ? "Drag to draw. Keyboard: focus the page, arrows move the cursor, Space starts/ends a stroke."
             : tool === "hand"
               ? "Arrow keys pan; Shift + arrows pan farther. Dragging never moves your marks."
-              : tool === "highlight"
-                ? "Drag a rectangle or add a centered highlight."
+              : tool !== "note" && tool !== "select"
+                ? "Drag to draw, or use arrows to position the cursor and Space to start and finish."
                 : tool === "note"
                   ? "Click the page or place a centered note."
-                  : "Drag a mark to move it, or drag a corner to resize. Smaller / Bigger also resize selected shapes. Arrow keys nudge 1 point; Shift + arrows nudge 10. Move / size gives exact placement."}{" "}
+                  : "Double-click a text box to edit it. Drag a mark to move it, or drag a corner to resize. Smaller / Bigger also resize selected shapes. Arrow keys nudge 1 point; Shift + arrows nudge 10. Move / size gives exact placement."}{" "}
         Escape cancels an unfinished edit.
       </p>
     </>

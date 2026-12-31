@@ -1,6 +1,6 @@
 # PDFBurrow
 
-A React + TypeScript local document workspace with **Fill & sign**, **Sign & annotate PDF**, **Personal seal**, **Merge PDFs**,
+A React + TypeScript local document workspace with **Fill & sign**, **Edit PDF**, **Personal seal**, **Merge PDFs**,
 **Split / Extract**, **Remove pages**, and **Images to PDF**. Add visual signatures
 and markup, combine whole PDFs, choose or remove pages from one source, or convert
 ordered static JPEG/PNG images, then explicitly download
@@ -81,7 +81,7 @@ encrypted PDFs, unsupported field types, custom-entry dropdowns, hidden or
 nonprinting controls, fields with no visible counterpart, individually rotated widgets,
 controls outside the visible page, and additional annotations or links. It does
 not silently remove unsupported controls or flatten as a fallback. Flat/scanned
-forms without interactive fields belong in **Sign & annotate PDF**, not this tool.
+forms without interactive fields belong in **Edit PDF**, not this tool.
 Filling uses the same page-focused preparation as Merge, Split, Remove pages and
 form previews: visible widgets repair a stale catalog, and broken references in
 discarded accessibility tags do not block otherwise supported forms. Required
@@ -97,9 +97,9 @@ the draft; tool navigation and reset require confirmation. Generation is
 cancellable and retains entered values. No upload, account, persistence or
 automatic download is introduced.
 
-## Sign and annotate a PDF
+## Edit PDF
 
-Choose **Sign & annotate PDF** on Home or in the sidebar, or open `sign/`.
+Choose **Edit PDF** on Home or in the sidebar, or open `sign/`.
 The compact Menubar groups generation, downloads, and reset under **File**;
 history and selected-object edits under **Edit**; drawing, notes, and **Draw signature**
 under **Tools**; and page navigation, fit modes, and 25–400% zoom under **View**.
@@ -120,13 +120,18 @@ Scrollbars and Shift + scroll also pan the zoomed page;
 scrolling outside the canvas still moves the workspace normally. Zoom and drag-to-pan pause during
 an unfinished drawing or move. Fit modes and the View menu remain keyboard-accessible.
 
-Add black ink, 30%-opacity yellow rectangular highlights, visible multiline text notes,
-or a drawn visual signature. Select one object to drag, nudge with arrows (Shift: 10 points),
+Use the drawing toolbar to add ink, rectangles, ellipses, lines and arrows. Choose a
+swatch for new drawings, or use **Select** and pick a swatch to recolor an existing
+drawing without changing the default. Ink stays active between strokes.
+Add 30%-opacity yellow highlights, multiline text boxes or a drawn visual signature.
+Double-click a text box in Select mode or use **Edit → Edit note** to change its text.
+Fabric.js renders the drawing layer locally; PDF generation writes vector marks and text.
+Select one object to drag, nudge with arrows (Shift: 10 points),
 delete, or use **Move / size** for exact PDF-point placement. Ink and signatures scale
 proportionally; notes expose text and width. The object picker reaches overlapping marks.
 Selected shapes have four corner handles for direct resizing and visible **Smaller**,
-**Bigger**, and **Move / size** buttons below the canvas. Ink and signatures keep their
-proportions and stroke width scales with the shape; highlights resize freely.
+**Bigger**, and **Move / size** buttons below the canvas. Ink, lines, arrows and signatures keep their
+proportions and stroke width scales with the shape; rectangles, ellipses and highlights resize freely.
 Resizing stays inside the page and is one undoable edit. Escape cancels an unfinished
 move or resize. Releasing a drag keeps its last visible position instead of recalculating
 it from potentially stale release coordinates. Selecting or dragging a mark does not
@@ -135,7 +140,7 @@ reset the canvas scroll position. Notes retain fixed-size text and use
 If pointer capture or focus ends before release, an existing mark keeps its last visible
 move or resize. Escape still discards that unfinished change; interrupted new ink and
 highlights are discarded rather than saved as partial marks.
-Keyboard alternatives include centered highlights/notes and Space/arrows for drawing ink.
+Keyboard alternatives include centered highlights/notes and Space/arrows for drawing ink and shapes.
 **Undo/Redo** use completed document edits; text fields retain native editing shortcuts.
 
 The signature pad defaults to **Click to start / click to end**: move without holding

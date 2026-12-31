@@ -14,7 +14,7 @@ test("sidebar and page breadcrumbs identify every tool without a top navigation 
   await page.goto("./");
   for (const name of [
     "Fill & sign",
-    "Sign & annotate PDF",
+    "Edit PDF",
     "Personal seal",
     "Merge PDFs",
     "Split / Extract",

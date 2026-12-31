@@ -20,7 +20,7 @@ export const MarkupWorkspace = ({
       <section className="py-8" aria-labelledby="draft-heading">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="draft-heading" ref={draftHeading} tabIndex={-1} className="text-xl font-semibold">
-            Sign and annotate your PDF
+            Edit your PDF
           </h2>
           <Button
             variant="ghost"
@@ -31,8 +31,8 @@ export const MarkupWorkspace = ({
           </Button>
         </div>
         <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">
-          Add a drawn signature, ink, highlights, and text notes. Your file stays on this device;
-          edits live only in this tab. Original files are never overwritten.
+          Add text boxes, shapes, ink, highlights and signatures. Existing text cannot be changed.
+          Your file stays on this device; edits live only in this tab.
         </p>
         {!workspace.capable && (
           <p role="alert" className="mt-4 text-destructive">
@@ -42,8 +42,8 @@ export const MarkupWorkspace = ({
         )}
         <div className="mt-6">
           <FileDropzone
-            regionLabel="Add a PDF to sign"
-            inputLabel="Choose one PDF to sign"
+            regionLabel="Add a PDF to edit"
+            inputLabel="Choose one PDF to edit"
             label="Choose PDF"
             accept=".pdf,application/pdf"
             multiple={false}
