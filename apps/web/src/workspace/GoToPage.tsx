@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, ModalDialog } from "@repo/core-ui";
+import { Button, Input, Label, ModalDialog } from "@repo/core-ui";
 
 export const GoToPage = ({
   page,
@@ -32,9 +32,9 @@ export const GoToPage = ({
           apply();
         }}
       >
-        <label className="flex items-center gap-3 text-sm">
+        <Label className="flex items-center gap-3 text-sm">
           Page number
-          <input
+          <Input
             aria-label="Page number"
             type="number"
             min={1}
@@ -44,7 +44,7 @@ export const GoToPage = ({
             className="min-h-11 w-24 rounded-md border bg-background px-3"
           />
           <span className="text-muted-foreground">of {count}</span>
-        </label>
+        </Label>
         {error && (
           <p role="alert" className="mt-3 text-sm text-destructive">
             {error}

@@ -7,9 +7,15 @@ Your documents stay on your device. No account or upload is required.
 
 ## Try it
 
-Open [Merge PDFs](https://pdfburrow.com/merge/), add two PDFs, and arrange them
-in the order you want. Select **Merge PDFs**, then **Download PDF**. Your
-originals stay unchanged.
+On [Home](https://pdfburrow.com/), drop PDFs, JPEGs, or static PNGs to create
+one working PDF in file order. Each image becomes an auto-oriented A4 page.
+Use **Pages > Add files** to insert more files, or select pages to extract or
+remove. Download the working copy when you're ready. Originals stay unchanged.
+
+Choose **Continue editing** beside a tool's PDF result to open it on Home
+without downloading it first. If you have multiple results, save the others
+before continuing. Undo and redo keep up to 20 versions within 50 MiB, with
+the original available for Reset.
 
 | Tool                                            | What you can do                                                              |
 | ----------------------------------------------- | ---------------------------------------------------------------------------- |
@@ -47,6 +53,9 @@ flowchart TD
         App -->|You choose Download| Output["PDF, ZIP, or JSON"]
     end
 ```
+
+`useDocumentSession` manages edits, history, and transfers between tools in
+memory. The editor and its dialogs share a preview cache via `useDocumentPreview`.
 
 The build prerenders the home and tool pages. The browser activates the
 workspace and loads processing code on demand. The [page registry](apps/web/src/workspace/pageRegistry.ts)

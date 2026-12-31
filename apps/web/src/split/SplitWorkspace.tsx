@@ -18,16 +18,23 @@ import { pageSetLabel } from "./pageSets";
 export const SplitWorkspace = ({
   workspace,
   tool = "split",
+  initialPages = [],
 }: {
   workspace: ReturnType<typeof useDocumentWorkspace>;
   tool?: "split" | "remove";
+  initialPages?: readonly number[];
 }) => {
   const { draft, execution, focus, capable, confirmation } = workspace;
   const { draftHeading, resultHeading } = focus;
   const { job, locked, editable } = execution;
   const input = draft.inputs[0];
   const removing = tool === "remove";
-  const settings = useSplitSettings(input?.name ?? "", draft.ready ? draft.pageCount : 0, tool);
+  const settings = useSplitSettings(
+    input?.name ?? "",
+    draft.ready ? draft.pageCount : 0,
+    tool,
+    initialPages,
+  );
   const grouping = !removing && settings.mode === "sets";
   const pageSets = usePageSets(draft.ready ? draft.pageCount : 0, settings.order);
   const setJob = usePageSetJob(workspace);

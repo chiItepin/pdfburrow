@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "@repo/core-ui";
-import type { DocumentJob, DocumentTask } from "./types";
+import type { PdfOutput } from "@repo/pdf-engine";
+import type { DocumentJob, DocumentTask, HandoffResult } from "./types";
 import { useDownloads } from "./useDownloads";
 
 export const useDocumentJob = (announce: (message: string) => void) => {
@@ -17,7 +18,10 @@ export const useDocumentJob = (announce: (message: string) => void) => {
     [],
   );
 
-  const start = async (task: DocumentTask, options: { downloadOnComplete?: boolean } = {}) => {
+  const start = async (
+    task: DocumentTask,
+    options: { downloadOnComplete?: boolean; apply?: (output: PdfOutput) => HandoffResult } = {},
+  ) => {
     if (
       controller.current ||
       locked ||
@@ -47,6 +51,17 @@ export const useDocumentJob = (announce: (message: string) => void) => {
       } else if (outcome.kind === "failure") {
         setJob({ phase: "error", message: outcome.message });
       } else {
+        if (options.apply) {
+          const [output] = outcome.value;
+          if (!output || outcome.value.length !== 1) {
+            throw new Error("Applying an edit requires exactly one PDF.");
+          }
+          const result = options.apply(output);
+          setJob(
+            result.accepted ? { phase: "editing" } : { phase: "error", message: result.message },
+          );
+          return result.accepted;
+        }
         if (options.downloadOnComplete && outcome.value.length !== 1) {
           throw new Error("An on-demand operation must return exactly one PDF.");
         }

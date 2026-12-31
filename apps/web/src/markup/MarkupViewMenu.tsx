@@ -8,7 +8,9 @@ import {
   MenubarRadioItem,
 } from "@repo/core-ui";
 import type { MarkupZoom } from "./MarkupPage";
-import { useMenubarAction } from "./useMenubarAction";
+import { useMenubarAction } from "../workspace/useMenubarAction";
+import { pageCommands } from "../workspace/editorCommands";
+import { CommandItem } from "../workspace/CommandItem";
 
 export const MarkupViewMenu = ({
   page,
@@ -30,16 +32,13 @@ export const MarkupViewMenu = ({
   onZoomLevel: () => void;
 }) => {
   const { trigger, defer, onCloseAutoFocus } = useMenubarAction();
+  const pages = pageCommands(page, count, onPage, disabled);
   return (
     <MenubarMenu>
       <MenubarTrigger ref={trigger}>View</MenubarTrigger>
       <MenubarContent onCloseAutoFocus={onCloseAutoFocus}>
-        <MenubarItem disabled={disabled || page <= 1} onSelect={() => onPage(page - 1)}>
-          Previous page
-        </MenubarItem>
-        <MenubarItem disabled={disabled || page >= count} onSelect={() => onPage(page + 1)}>
-          Next page
-        </MenubarItem>
+        <CommandItem command={pages.previous} />
+        <CommandItem command={pages.next} />
         <MenubarItem disabled={disabled} onSelect={defer(onGoToPage)}>
           Go to page...
         </MenubarItem>

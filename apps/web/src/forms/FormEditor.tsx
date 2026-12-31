@@ -7,6 +7,7 @@ import { pdfLimits } from "../workspace/resourcePolicy";
 import { FormFields } from "./FormFields";
 import { FormPage } from "./FormPage";
 import { FormOutput } from "./FormOutput";
+import { pageCommands } from "../workspace/editorCommands";
 
 export const FormEditor = ({
   file,
@@ -27,6 +28,7 @@ export const FormEditor = ({
   const [zoom, setZoom] = useState(1);
   const [flattened, setFlattened] = useState(false);
   const { execution, draft } = workspace;
+  const pages = pageCommands(page, info.pageCount, setPage, execution.locked);
   const onChange = (name: string, value: string | boolean) => {
     if (!execution.editable) {
       return;
@@ -76,17 +78,13 @@ export const FormEditor = ({
         </div>
         <Button
           variant="outline"
-          disabled={page === 1 || execution.locked}
-          onClick={() => setPage(page - 1)}
+          disabled={!pages.previous.enabled}
+          onClick={pages.previous.execute}
         >
-          Previous page
+          {pages.previous.label}
         </Button>
-        <Button
-          variant="outline"
-          disabled={page === info.pageCount || execution.locked}
-          onClick={() => setPage(page + 1)}
-        >
-          Next page
+        <Button variant="outline" disabled={!pages.next.enabled} onClick={pages.next.execute}>
+          {pages.next.label}
         </Button>
         <Button variant="outline" aria-pressed={view === "page"} onClick={() => setView("page")}>
           On page

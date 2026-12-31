@@ -5,27 +5,25 @@ import {
   MenubarContent,
   MenubarItem,
   MenubarSeparator,
-  MenubarShortcut,
 } from "@repo/core-ui";
 import type { MarkupTool } from "./usePageGestures";
 import type { MarkupZoom } from "./MarkupPage";
 import { MarkupToolsMenu, markupTools } from "./MarkupToolsMenu";
 import { MarkupViewMenu } from "./MarkupViewMenu";
-import { useMenubarAction } from "./useMenubarAction";
+import { useMenubarAction } from "../workspace/useMenubarAction";
+import { CommandItem } from "../workspace/CommandItem";
+import type { historyCommands } from "../workspace/editorCommands";
 
 export const MarkupToolbar = ({
   tool,
   disabled,
   busy,
-  canUndo,
-  canRedo,
+  edits,
   hasSelection,
   canDownload,
   canNote,
   onTool,
   onSignature,
-  onUndo,
-  onRedo,
   onDelete,
   onGenerate,
   onDownload,
@@ -46,15 +44,12 @@ export const MarkupToolbar = ({
   tool: MarkupTool;
   disabled: boolean;
   busy: boolean;
-  canUndo: boolean;
-  canRedo: boolean;
+  edits: ReturnType<typeof historyCommands>;
   hasSelection: boolean;
   canDownload: boolean;
   canNote: boolean;
   onTool: (tool: MarkupTool) => void;
   onSignature: () => void;
-  onUndo: () => void;
-  onRedo: () => void;
   onDelete: () => void;
   onGenerate: () => void;
   onDownload: () => void;
@@ -103,12 +98,8 @@ export const MarkupToolbar = ({
         <MenubarMenu>
           <MenubarTrigger ref={editTrigger}>Edit</MenubarTrigger>
           <MenubarContent onCloseAutoFocus={closeEditMenu}>
-            <MenubarItem disabled={disabled || busy || !canUndo} onSelect={onUndo}>
-              Undo<MenubarShortcut>Ctrl / Cmd Z</MenubarShortcut>
-            </MenubarItem>
-            <MenubarItem disabled={disabled || busy || !canRedo} onSelect={onRedo}>
-              Redo<MenubarShortcut>Shift Ctrl / Cmd Z</MenubarShortcut>
-            </MenubarItem>
+            <CommandItem command={edits.undo} />
+            <CommandItem command={edits.redo} />
             <MenubarSeparator />
             <MenubarItem
               disabled={disabled || busy || !hasSelection}

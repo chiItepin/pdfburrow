@@ -9,7 +9,7 @@ import {
 } from "@repo/core-ui";
 import { MousePointer2, Hand, Pencil, Highlighter, Type, Signature } from "lucide-react";
 import type { MarkupTool } from "./usePageGestures";
-import { useMenubarAction } from "./useMenubarAction";
+import { useMenubarAction } from "../workspace/useMenubarAction";
 
 export const markupTools = [
   { value: "select", label: "Select", icon: MousePointer2 },

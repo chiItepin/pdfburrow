@@ -39,6 +39,8 @@ export interface PdfLimits {
 
 export interface MergeRequest {
   readonly inputs: readonly PdfInput[];
+  /** Number of pages of the first input to keep before the remaining files. */
+  readonly insertAfter?: number;
   readonly limits?: PdfLimits;
 }
 
